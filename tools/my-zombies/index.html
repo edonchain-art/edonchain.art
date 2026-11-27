@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Zombies · Zombies On Base</title>
+<meta name="description" content="See every Zombie you hold, download its Certificate of Death and make a collage of your Zombies (PNG or GIF).">
+<meta property="og:title" content="My Zombies · Ed OnChain">
+<meta property="og:url" content="https://edonchain.art/tools/my-zombies/">
+<meta property="og:description" content="Every Zombie you hold, its Certificate of Death and a collage of your horde.">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jacquarda+Bastarda+9&family=Silkscreen:wght@400;700&family=VT323&family=Tiny5&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/ed.css?v=4">
+<link rel="stylesheet" href="../zombie-portal/style.css?v=13">
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+
+<nav class="sitenav">
+  <a class="logo pixel" href="./">MY<br><span>ZOMBIES</span></a>
+  <div class="navlist">
+    <a href="#zombies"><span class="navnum">01</span>My Zombies</a>
+    <a href="#zombies" id="navCollage"><span class="navnum">02</span>Collage maker</a>
+  </div>
+  <div class="sitenav-footer">
+    <button id="connect" class="connect-btn">Connect Wallet</button>
+    <a class="back" href="../" aria-label="All tools">&larr;<span> All tools</span></a>
+    <a class="hide-mobile" href="../../">edonchain.art</a>
+    <div class="social-row">
+      <a href="https://x.com/EdOnChain" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7.1l-5.5-7.2L4.4 22H1.3l8.1-9.3L1 2h7.3l5 6.6L18.9 2zm-1.2 18h1.9L7.4 3.9H5.4L17.7 20z"/></svg></a>
+    </div>
+    <button class="theme-toggle" id="themeToggle"><svg id="themeIcon" viewBox="0 0 24 24"></svg><span id="themeLabel">Light Mode</span></button>
+  </div>
+</nav>
+
+<main class="content">
+  <div class="hero">
+    <div class="eyebrow">Zombies On Base · Tool 03</div>
+    <h1 class="pixel">MY<br><span>ZOMBIES</span></h1>
+    <p class="lead">Every Zombie in a wallet, in one place. See which ones are fully onchain, download each Zombie's
+      <b>Certificate of Death</b>, and make a <b>collage</b> of your horde for X, as a PNG or an animated GIF.</p>
+    <form class="lookup" id="lookup" autocomplete="off">
+      <input id="who" placeholder="Wallet address, ENS or Basename (e.g. edonchain.eth)" spellcheck="false">
+      <button class="btn" type="submit">View Zombies</button>
+      <button class="btn ghost" type="button" id="useMine" hidden>My wallet</button>
+    </form>
+    <p class="note small muted" id="lookupNote">Connect your wallet, or look up any wallet. Nothing to sign: this page only reads Base.</p>
+  </div>
+
+  <section id="zombies" class="section">
+    <h2 class="pixel" id="ownerTitle">My Zombies</h2>
+    <p class="sub" id="zSub">Connect your wallet or look up a wallet to see its Zombies.</p>
+    <div class="stats mz-stats" id="zStats" hidden></div>
+    <div class="card mz-cta" id="zTools" hidden>
+      <div><b>Make a collage</b><span class="small muted">Pick any of your Zombies and download a big PNG for X, or a GIF when some of them move.</span></div>
+      <button class="btn" id="openCollage">Make a collage</button>
+    </div>
+    <div class="mz-view" id="zView" hidden>
+      <div class="seg" id="zFilter">
+        <button data-filter="all" class="on">All <b id="fAll">0</b></button><button data-filter="on"><i class="zdot on"></i>Fully onchain <b id="fOn">0</b></button><button data-filter="off"><i class="zdot off"></i>Not yet <b id="fOff">0</b></button>
+      </div>
+      <span class="mz-view-gap"></span>
+      <span class="small muted">View</span>
+      <div class="seg" id="zSizes">
+        <button data-size="regular" class="on">Regular</button><button data-size="medium">Medium</button><button data-size="small">Small</button>
+      </div>
+    </div>
+    <div class="zgrid mz-grid" id="zGrid"></div>
+  </section>
+
+  <section id="banner" class="section" hidden>
+    <h2 class="pixel">X Banner</h2>
+    <p class="sub">Pick up to 8 Zombies with <b>+ Banner</b> on their cards (or let us pick), then download a 1500×500 banner for your X profile.
+      Your profile picture covers the bottom-left corner on X, so the horde stands on the right.</p>
+    <div class="card banner-card">
+      <canvas id="bannerCanvas" width="1500" height="500"></canvas>
+      <div class="btn-row">
+        <button class="btn" id="bannerDl">Download banner (PNG)</button>
+        <button class="btn ghost" id="bannerAuto">Pick for me</button>
+      </div>
+      <p class="small muted" id="bannerNote"></p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <span>© 2026 Ed OnChain</span>
+    <span><a href="../zombie-portal/">The Zombie Portal</a> · <a href="../the-graveyard/">The Graveyard</a></span>
+  </footer>
+</main>
+
+<div class="maker" id="collageMaker" hidden>
+  <div class="maker-head">
+    <div><div class="eyebrow">My Zombies</div><h2 class="pixel">Collage maker</h2></div>
+    <button class="btn ghost" id="collageClose">✕ Done</button>
+  </div>
+  <div class="maker-body">
+    <div class="card maker-pick">
+      <div class="maker-row"><b>Pick your Zombies</b><span class="small muted" id="pickCount"></span></div>
+      <p class="small muted">Click a Zombie to add it, click again to take it out. The numbers are the order in the collage.
+        <span class="pk-key">GIF</span> marks Zombies that move.</p>
+      <div class="maker-row">
+        <button class="btn ghost small-btn" id="collageAll">Add all</button>
+        <button class="btn ghost small-btn" id="collageClear">Clear</button>
+      </div>
+      <div class="pick-grid" id="pickGrid"></div>
+    </div>
+    <div class="card maker-out">
+      <div class="maker-row"><b>Your collage</b>
+        <div class="seg" id="collageShapes">
+          <button class="on" data-shape="wide">Wide 16:9</button><button data-shape="square">Square</button><button data-shape="tall">Tall 4:5</button>
+        </div>
+      </div>
+      <div class="maker-canvas">
+        <canvas id="collageCanvas" width="2400" height="1350" hidden></canvas>
+        <p class="maker-empty" id="collageEmpty">Your collage shows up here as you pick Zombies.</p>
+      </div>
+      <p class="small muted" id="collageNote"></p>
+      <div class="btn-row">
+        <button class="btn" id="collageDl" disabled>Download PNG</button>
+        <button class="btn" id="collageGif" hidden>Download GIF</button>
+      </div>
+      <div class="gif-progress" id="gifProgress" hidden><i></i><span></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="certModal" hidden>
+  <div class="modal-box">
+    <button class="modal-x" id="certClose" aria-label="Close">✕</button>
+    <canvas id="certCanvas" width="1080" height="1320"></canvas>
+    <div class="btn-row">
+      <button class="btn" id="certDl">Download certificate (PNG)</button>
+      <button class="btn" id="certGif" hidden>Download certificate (GIF)</button>
+      <button class="btn ghost" id="artDl">Download Zombie art (PNG)</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../assets/ed.js"></script>
+<script type="module" src="app.js?v=21"></script>
+</body>
+</html>
