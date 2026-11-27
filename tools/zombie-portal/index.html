@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=3">
 <link rel="stylesheet" href="../../assets/ed.css?v=3">
 <link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="tracker.css?v=1">
 </head>
 <body>
 <div id="simBar" class="sim-bar" hidden></div>
@@ -25,8 +26,9 @@
   <div class="navlist">
     <a href="#yours"><span class="navnum">01</span>Your Zombies</a>
     <a href="#lab"><span class="navnum">02</span>Portal Lab</a>
-    <a href="#how"><span class="navnum">03</span>How it works</a>
-    <a href="#admin" id="navAdmin" hidden><span class="navnum">04</span>Admin</a>
+    <a href="#tracker"><span class="navnum">03</span>Tracker</a>
+    <a href="#how"><span class="navnum">04</span>How it works</a>
+    <a href="#admin" id="navAdmin" hidden><span class="navnum">05</span>Admin</a>
   </div>
   <div class="sitenav-footer">
     <button id="connect" class="connect-btn">Connect Wallet</button>
@@ -192,6 +194,28 @@
     </div>
   </section>
 
+  <section id="tracker" class="section">
+    <h2 class="pixel">Migration Tracker</h2>
+    <p class="sub" id="trSub">Loading the portal's history…</p>
+    <div class="card tr-progress">
+      <div class="tr-head"><span class="tr-big pixel" id="trCount">–</span><span class="muted"> / 1,117 Zombies through the portal</span></div>
+      <div class="tr-track"><i id="trBar"></i></div>
+      <div class="small muted" id="trPct"></div>
+    </div>
+    <div class="stats tr-stats" id="trStats"></div>
+    <div class="tr-cols">
+      <div>
+        <h3 class="pixel tr-h">Latest through the portal</h3>
+        <div class="tr-latest" id="trLatest"></div>
+      </div>
+      <div>
+        <h3 class="pixel tr-h">Top migrators</h3>
+        <ol class="tr-top card" id="trTop"></ol>
+        <p class="small muted">See every Zombie you hold, with its Certificate of Death, in <a href="../my-zombies/">My Zombies</a>.</p>
+      </div>
+    </div>
+  </section>
+
   <section id="how" class="section">
     <h2 class="pixel">How it works</h2>
     <ol class="steps">
@@ -283,5 +307,6 @@ setTimeout(async function () {
 }, 8000);
 </script>
 <script type="module" src="app.js?v=15"></script>
+<script type="module" src="tracker.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,27 @@
+/* Migration tracker (tracker.js) */
+.tr-progress{ margin-bottom:18px; }
+.tr-head{ font-family:var(--font-ui); font-size:13px; }
+.tr-big{ font-size:34px; color:var(--accent); }
+.tr-track{ height:18px; margin:14px 0 8px; background:var(--panel2); border:1px solid var(--border); position:relative; overflow:hidden; }
+.tr-track i{ display:block; height:100%; width:0; transition:width 1.2s steps(24);
+  background:repeating-linear-gradient(90deg, var(--good) 0 8px, #3fcf92 8px 10px); box-shadow:0 0 14px rgba(94,240,176,.45); }
+.tr-stats{ margin-bottom:30px; }
+.tr-cols{ display:grid; grid-template-columns:minmax(0, 2.2fr) minmax(0, 1fr); gap:28px; align-items:start; }
+.tr-h{ font-size:13px; margin:0 0 12px; color:var(--text); }
+.tr-latest{ display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:12px; }
+.tr-z{ display:block; background:var(--panel); border:1px solid var(--border); box-shadow:3px 3px 0 var(--px-shadow); color:var(--text); text-decoration:none; }
+.tr-z:hover{ border-color:var(--accent); text-decoration:none; }
+.tr-z.glitch{ border-color:#ff2ea0; }
+.tr-z img{ width:100%; aspect-ratio:1; display:block; image-rendering:pixelated; background:var(--panel2); }
+.tr-name{ display:block; padding:7px 8px 0; font:700 11px var(--font-head); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tr-meta{ display:block; padding:2px 8px 8px; font:9.5px var(--font-ui); color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+.tr-top{ list-style:none; margin:0 0 12px; padding:6px 16px; }
+.tr-top li{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); font:12px var(--font-ui); }
+.tr-top li:last-child{ border-bottom:none; }
+.tr-top a{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+.tr-top b{ color:var(--good); }
+.tr-rank{ width:20px; height:20px; display:inline-flex; align-items:center; justify-content:center; background:var(--accent-dim); color:var(--text); font-weight:700; }
+@media (max-width:900px){
+  .tr-cols{ grid-template-columns:1fr; }
+  .tr-latest{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+}
