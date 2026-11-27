@@ -5,7 +5,9 @@ import { GLYPHS } from "./cert/font.js?v=1";
 
 const W = 180, H = 220, SCALE = 6;
 const VALUE = "#733e39", TRAIT = "#b86f50";
-const ASSETS = { template: "cert/template.png?v=1", onchain: "cert/stamp-onchain.png?v=1", awaiting: "cert/stamp-awaiting.png?v=1" };
+// next to this file, wherever the page that uses it lives
+const asset = (p) => new URL(p, import.meta.url).href;
+const ASSETS = { template: asset("cert/template.png?v=1"), onchain: asset("cert/stamp-onchain.png?v=1"), awaiting: asset("cert/stamp-awaiting.png?v=1") };
 const STAMPS = { onchain: [94, 181], awaiting: [89, 180] }; // both centred on the same spot (130, 192)
 const VALUE_X = 80, VALUE_W = 94, VALUE_Y = [46, 64, 82, 100]; // name, certificate no, cause, fully onchain
 const TRAIT_X = 8, TRAIT_W = 166, TRAIT_Y = 133, TRAIT_LAST = 209;

@@ -15,6 +15,7 @@ import { CONFIG } from "./config.js?v=11";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
 import { renderSVG, hexToBytes, EFFECTS, packMix, validMix } from "./glitch.js?v=11";
+import { initHub, onTokens, openCert, setWhoName, fillOffchainArt } from "./hub/hub.js?v=2";
 
 // ------------------------------------------------------------------ chain
 const zombiesAbi = parseAbi([
@@ -98,6 +99,7 @@ const S = {
   owner: null,
   status: null, // { open, canReopen, paused, deadline, price, reopenFee, count }
   tokens: [], // [{ id, kind: "eligible" | "onchain" | "portaled" }]
+  view: null, // another wallet looked up (read-only); null = the connected wallet
   sel: null, // selected original id
   data: null, // { art, traits, proof, frames }
   choice: { levels: ZERO(), seed: 0, animate: false, speed: 4 },
@@ -126,6 +128,7 @@ async function setAccount(addr) {
     displayName(mine).then((n) => { if (n && S.account === mine) btn.textContent = n; });
   }
   S.sel = null;
+  S.view = null; // connecting a wallet shows its own Zombies
   $("lab").hidden = true;
   await Promise.all([loadTokens(), refreshAdmin()]);
 }
@@ -286,7 +289,7 @@ function tickCountdown() {
 /** "Reopen for 24 hours" card: shown to holders of a Zombie #1-#1117 while the portal is closed (not paused). */
 function updateReopenCard() {
   const elig = S.tokens.find((t) => t.kind === "eligible");
-  const show = !!(S.status?.canReopen && S.account && elig);
+  const show = !!(S.status?.canReopen && S.account && !readOnly() && elig);
   const wasShown = $("reopenCard").dataset.shown === "1";
   $("reopenCard").hidden = !show;
   $("reopenCard").dataset.shown = wasShown && show ? "1" : "0";
@@ -321,24 +324,37 @@ async function reopenOnly() {
 }
 
 // ------------------------------------------------------------------ your zombies
+/** Show another wallet's Zombies, read-only (the hub's lookup), or null for the connected wallet. */
+async function setView(addr) {
+  S.view = addr && addr !== S.account ? addr : null;
+  S.sel = null;
+  $("lab").hidden = true;
+  if (S.batch) setBatch(false);
+  await loadTokens();
+}
+const readOnly = () => !!S.view;
+
 async function loadTokens() {
   const body = $("yoursBody");
-  $("promo").hidden = !!S.account;
-  if (!S.account) {
+  const who = S.view || S.account;
+  $("promo").hidden = !!who;
+  if (!who) {
     $("yoursSub").textContent = CONFIG.sim ? "Pick a holder in the simulation bar above." : "Connect your wallet to see the Zombies you hold.";
     body.innerHTML = "";
+    onTokens({ ids: [], who: null, readOnly: false, mine: false });
     startPromo();
     return;
   }
   stopPromo();
-  $("yoursSub").textContent = "Loading your Zombies from Base…";
-  const n = await pub.readContract({ address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "balanceOf", args: [S.account] });
+  $("yoursSub").textContent = readOnly() ? "Loading that wallet's Zombies from Base…" : "Loading your Zombies from Base…";
+  const n = await pub.readContract({ address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "balanceOf", args: [who] });
   const ids = n === 0n ? [] : await pub.multicall({
     contracts: Array.from({ length: Number(n) }, (_, i) => ({
-      address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "tokenOfOwnerByIndex", args: [S.account, BigInt(i)],
+      address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "tokenOfOwnerByIndex", args: [who, BigInt(i)],
     })),
     allowFailure: false,
   });
+  if (who !== (S.view || S.account)) return; // switched wallets while loading
   S.tokens = ids.map(Number).sort((a, b) => a - b).map((id) => ({
     id,
     // 1-1117: offchain art, can go through. 1118+: already onchain. 1,000,001+: through the portal.
@@ -347,22 +363,41 @@ async function loadTokens() {
   const elig = S.tokens.filter((t) => t.kind === "eligible").length;
   $("yoursSub").textContent = S.tokens.length === 0
     ? "This wallet doesn't hold any Zombies."
-    : `${S.tokens.length} Zombie${S.tokens.length > 1 ? "s" : ""} in this wallet · ${elig} can go through the portal.`;
+    : `${S.tokens.length} Zombie${S.tokens.length > 1 ? "s" : ""} in this wallet · ` +
+      (readOnly() ? `${elig} still offchain.` : elig ? `${elig} can go through the portal: click one to start.` : "every one of them is fully onchain.");
+  // green dot: fully onchain (through the portal, or minted onchain). Red: offchain art, can go through.
+  const DOT = { on: "Fully onchain", off: "Not fully onchain yet: send it through the portal" };
   body.innerHTML = S.tokens.map(({ id, kind }) => {
     const name = kind === "portaled" ? nameOf(id - CONFIG.ID_OFFSET) : kind === "eligible" ? nameOf(id) : `Zombie ${id}`;
-    const tag = kind === "eligible" ? `<span class="ztag">Ready for the portal</span>`
-      : kind === "portaled" ? `<span class="ztag ok">Through the portal · #${fmtId(id)}</span>`
-      : `<span class="ztag acc">Already fully onchain</span>`;
-    const img = kind === "eligible" ? imageOf(id) : "";
-    const cls = id === S.sel ? " sel" : id === S.fresh ? " fresh" : "";
-    return `<button class="ztile${cls}" data-id="${id}" data-kind="${kind}" ${kind === "eligible" ? "" : "disabled"}>
-      <img ${img ? `src="${img}"` : ""} alt="" loading="lazy"><div class="zbody"><div class="zname">${name}</div>${tag}</div></button>`;
+    const chain = kind === "eligible" ? "off" : "on";
+    const tag = kind === "eligible" ? `<span class="ztag off">${readOnly() ? "Not yet onchain" : "Not yet · click to portal it"}</span>`
+      : kind === "portaled" ? `<span class="ztag ok">Fully onchain</span>`
+      : `<span class="ztag ok">Fully onchain · born onchain</span>`;
+    const img = ""; // filled in below: offchain art from data/<id>.json, the rest from the contracts
+    const locked = kind !== "eligible" || readOnly();
+    const cls = (id === S.sel ? " sel" : id === S.fresh ? " fresh" : "") + (locked ? " locked" : "");
+    return `<button class="ztile${cls}" data-id="${id}" data-kind="${kind}" data-chain="${chain}">
+      <span class="zdot ${chain}" title="${DOT[chain]}"></span>
+      <img ${img ? `src="${img}"` : ""} alt="" loading="lazy"><div class="zbody"><div class="zname">${name}</div>${tag}
+      <span class="zcert" role="button" tabindex="0">Certificate</span></div></button>`;
   }).join("");
-  body.querySelectorAll(".ztile").forEach((b) => b.addEventListener("click", () => {
+  body.querySelectorAll(".ztile").forEach((b) => b.addEventListener("click", (e) => {
     const id = Number(b.dataset.id);
+    if (e.target.closest(".zcert")) { e.preventDefault(); openCert(id); return; }
+    if (b.classList.contains("locked")) return;
     if (S.batch) togglePick(id);
     else select(id);
   }));
+  body.querySelectorAll(".zcert").forEach((c) => c.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openCert(Number(c.closest(".ztile").dataset.id)); }
+  }));
+  const whoNow = who;
+  onTokens({ ids: S.tokens.map((t) => t.id), who, whoName: short(who), readOnly: readOnly(), mine: !!S.account });
+  displayName(who).then((nm) => {
+    if (!nm || whoNow !== (S.view || S.account)) return;
+    setWhoName(nm);
+    if (readOnly()) $("lookupNote").textContent = `Showing ${nm}: read-only, nothing to sign. Connect that wallet to send its Zombies through.`;
+  });
   body.classList.toggle("picking", !!S.batch);
   S.picked = new Set([...(S.picked || [])].filter((id) => S.tokens.some((t) => t.id === id && t.kind === "eligible")));
   S.picked.forEach((id) => body.querySelector(`.ztile[data-id="${id}"]`)?.classList.add("pick"));
@@ -370,6 +405,7 @@ async function loadTokens() {
   updateReopenCard();
   // portaled / already-onchain thumbnails come from the contracts
   for (const t of S.tokens.filter((t) => t.kind === "portaled")) fillPortaled(t.id);
+  fillOffchainArt(S.tokens.filter((t) => t.kind === "eligible").map((t) => t.id));
   fillFromMetadata(S.tokens.filter((t) => t.kind === "onchain").map((t) => t.id));
 }
 
@@ -382,7 +418,7 @@ const estGas = (artHex) => 500_000 + 230 * ((artHex.length - 2) / 2);
 
 function updateBatchBar() {
   const elig = S.tokens.filter((t) => t.kind === "eligible");
-  const show = !!(S.account && CONFIG.PORTAL && elig.length >= 2);
+  const show = !!(S.account && !readOnly() && CONFIG.PORTAL && elig.length >= 2);
   $("batchBar").hidden = !show;
   if (!show) return;
   const n = (S.picked || new Set()).size;
@@ -1053,5 +1089,6 @@ window.__portalBooted = true; // see the startup check in index.html
     $("heroStats").innerHTML = `<div class="stat"><div class="num">–</div><div class="lbl">Couldn't reach Base</div></div>`;
   }
   try { ARTIFACTS = await (await fetch("data/artifacts.json")).json(); } catch (e) { console.warn("artifacts", e); }
-  await loadTokens();
+  initHub({ setView });
+  if (!S.view) await loadTokens();
 })();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Zombie Portal · Zombies On Base</title>
-<meta name="description" content="Send your Zombie through the portal: same art, same traits, fully onchain on Base. Add a glitch if you dare.">
+<meta name="description" content="Send your Zombie through the portal: same art, same traits, fully onchain on Base. Add a glitch if you dare. Plus every Zombie's Certificate of Death and a collage maker.">
 <meta property="og:title" content="The Zombie Portal · Ed OnChain">
 <meta property="og:url" content="https://edonchain.art/tools/zombie-portal/">
 <meta property="og:description" content="Same art, same traits, fully onchain on Base. Add a glitch if you dare.">
@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../../assets/ed.css?v=3">
 <link rel="stylesheet" href="style.css?v=13">
 <link rel="stylesheet" href="tracker.css?v=1">
+<link rel="stylesheet" href="hub/hub.css?v=2">
 </head>
 <body>
 <div id="simBar" class="sim-bar" hidden></div>
@@ -52,6 +53,12 @@
   <section id="yours" class="section">
     <h2 class="pixel">Your Zombies</h2>
     <p class="sub" id="yoursSub">Connect your wallet to see the Zombies you hold.</p>
+    <form class="lookup" id="lookup" autocomplete="off">
+      <input id="who" placeholder="Or look up any wallet: address, ENS or Basename (e.g. edonchain.eth)" spellcheck="false">
+      <button class="btn ghost" type="submit">View Zombies</button>
+      <button class="btn ghost" type="button" id="useMine" hidden>Back to my wallet</button>
+    </form>
+    <p class="note small muted" id="lookupNote"></p>
     <div class="card reopen" id="reopenCard" hidden>
       <div><b class="pixel">The portal is closed.</b>
         <p class="muted small" id="reopenText">Any holder can reopen it for everyone for 24 hours.</p></div>
@@ -94,6 +101,20 @@
       </div>
       <p class="promo-line">Same Zombie. Same name. Same traits. <b>No link to break.</b> As long as Base exists, so does your Zombie.</p>
       <button class="btn big" id="promoConnect">Connect wallet to see your Zombies</button>
+    </div>
+    <div class="card mz-cta" id="zTools" hidden>
+      <div><b>Certificates and collages</b><span class="small muted">Every Zombie has a <b>Certificate</b> button for its pixel Certificate of Death. Make a collage of your horde for X, as a PNG or a GIF when some of them move.</span></div>
+      <button class="btn" id="openCollage">Make a collage</button>
+    </div>
+    <div class="mz-view" id="zView" hidden>
+      <div class="seg" id="zFilter">
+        <button data-filter="all" class="on">All <b id="fAll">0</b></button><button data-filter="on"><i class="zdot on"></i>Fully onchain <b id="fOn">0</b></button><button data-filter="off"><i class="zdot off"></i>Not yet <b id="fOff">0</b></button>
+      </div>
+      <span class="mz-view-gap"></span>
+      <span class="small muted">View</span>
+      <div class="seg" id="zSizes">
+        <button data-size="regular" class="on">Regular</button><button data-size="medium">Medium</button><button data-size="small">Small</button>
+      </div>
     </div>
     <div id="yoursBody" class="zgrid"></div>
   </section>
@@ -211,7 +232,7 @@
       <div>
         <h3 class="pixel tr-h">Top migrators</h3>
         <ol class="tr-top card" id="trTop"></ol>
-        <p class="small muted">See every Zombie you hold, with its Certificate of Death, in <a href="../my-zombies/">My Zombies</a>.</p>
+        <p class="small muted">Every Zombie you hold has its Certificate of Death up in <a href="#yours">Your Zombies</a>.</p>
       </div>
     </div>
   </section>
@@ -287,6 +308,55 @@
   </footer>
 </main>
 
+<div class="maker" id="collageMaker" hidden>
+  <div class="maker-head">
+    <div><div class="eyebrow">The Zombie Portal</div><h2 class="pixel">Collage maker</h2></div>
+    <button class="btn ghost" id="collageClose">✕ Done</button>
+  </div>
+  <div class="maker-body">
+    <div class="card maker-pick">
+      <div class="maker-row"><b>Pick your Zombies</b><span class="small muted" id="pickCount"></span></div>
+      <p class="small muted">Click a Zombie to add it, click again to take it out. The numbers are the order in the collage.
+        <span class="pk-key">GIF</span> marks Zombies that move.</p>
+      <div class="maker-row">
+        <button class="btn ghost small-btn" id="collageAll">Add all</button>
+        <button class="btn ghost small-btn" id="collageClear">Clear</button>
+      </div>
+      <div class="pick-grid" id="pickGrid"></div>
+    </div>
+    <div class="card maker-out">
+      <div class="maker-row"><b>Your collage</b>
+        <div class="seg" id="collageShapes">
+          <button class="on" data-shape="wide">Wide 16:9</button><button data-shape="square">Square</button><button data-shape="tall">Tall 4:5</button>
+        </div>
+      </div>
+      <div class="maker-canvas">
+        <canvas id="collageCanvas" width="2400" height="1350" hidden></canvas>
+        <p class="maker-empty" id="collageEmpty">Your collage shows up here as you pick Zombies.</p>
+      </div>
+      <p class="small muted" id="collageNote"></p>
+      <div class="btn-row">
+        <button class="btn" id="collageDl" disabled>Download PNG</button>
+        <button class="btn" id="collageGif" hidden>Download GIF</button>
+      </div>
+      <div class="gif-progress" id="gifProgress" hidden><i></i><span></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="certModal" hidden>
+  <div class="modal-box">
+    <button class="modal-x" id="certClose" aria-label="Close">✕</button>
+    <p class="maker-empty" id="certLoading">Loading the certificate…</p>
+    <canvas id="certCanvas" width="1080" height="1320" hidden></canvas>
+    <div class="btn-row">
+      <button class="btn" id="certDl">Download certificate (PNG)</button>
+      <button class="btn" id="certGif" hidden>Download certificate (GIF)</button>
+      <button class="btn ghost" id="artDl">Download Zombie art (PNG)</button>
+    </div>
+  </div>
+</div>
+
 <script src="../../assets/ed.js"></script>
 <script>
 // Startup check: if the portal's code hasn't started after 8 s (some in-app wallet browsers), show which file failed.
@@ -306,7 +376,7 @@ setTimeout(async function () {
   document.body.appendChild(box);
 }, 8000);
 </script>
-<script type="module" src="app.js?v=15"></script>
-<script type="module" src="tracker.js?v=1"></script>
+<script type="module" src="app.js?v=17"></script>
+<script type="module" src="tracker.js?v=2"></script>
 </body>
 </html>

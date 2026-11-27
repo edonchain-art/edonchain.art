@@ -3,8 +3,7 @@
 import { displayName } from "../../assets/names.js?v=2";
 import { CONFIG } from "./config.js?v=11";
 
-const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-const URL_ = LOCAL ? "../my-zombies/dev-migrations.json" : "https://zombies-feed.edonchain-art.workers.dev/migrations";
+const URL_ = "https://zombies-feed.edonchain-art.workers.dev/migrations";
 const TOTAL = 1117; // every offchain Zombie, #1-#1117, can go through
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString("en-US");
