@@ -377,6 +377,15 @@ h1.pixel span{ color:var(--accent); }
 .nb-item::after{ content:"✦"; color:var(--accent); margin-left:22px; letter-spacing:0; }
 .nb-live{ color:var(--good); font-weight:700; animation:nb-blink 1.6s steps(2,start) infinite; }
 .nb-go{ color:var(--accent-hover); font-weight:700; }
+/* second band: the Hell Portal, in fire colors (a little slower, so the two bands don't move in lockstep) */
+.newsband.nb-hell{ background:linear-gradient(90deg, #2a0f08, var(--panel) 30%, var(--panel) 70%, #2a0f08); }
+.newsband.nb-hell:hover{ background:linear-gradient(90deg, #3a1409, var(--panel2) 30%, var(--panel2) 70%, #3a1409); }
+.nb-hell .nb-item::after{ color:#FF6A2B; }
+.nb-hell .nb-go{ color:#FF8A50; }
+.nb-hell .nb-thumb{ image-rendering:pixelated; }
+.nb-hell .nb-run{ animation-duration:46s; }
+html[data-theme="light"] .newsband.nb-hell{ background:linear-gradient(90deg, #fde3d8, var(--panel) 30%, var(--panel) 70%, #fde3d8); }
+html[data-theme="light"] .nb-hell .nb-item::after, html[data-theme="light"] .nb-hell .nb-go{ color:#D9480F; }
 @keyframes nb-scroll{ to{ transform:translateX(-100%); } }
 @keyframes nb-blink{ 50%{ opacity:.35; } }
 @media (prefers-reduced-motion:reduce){ .nb-run, .nb-live{ animation:none; } .nb-track{ overflow-x:auto; } }
