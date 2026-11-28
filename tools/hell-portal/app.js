@@ -8,6 +8,8 @@ import {
   encodeFunctionData,
   getAddress,
   isAddress,
+  namehash,
+  mainnet,
 } from "../../assets/vendor/viem-2.21.54.js";
 import { CONFIG } from "./config.js?v=5";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
@@ -67,7 +69,7 @@ async function dataOf(hellId) {
 const nameOf = (slot) => `Zombie In Hell #${slot}`;
 
 // ------------------------------------------------------------------ state
-const S = { account: null, owner: null, status: null, tokens: [], sel: null, picked: new Set(), batch: false, fresh: null, bundle: false };
+const S = { view: null, account: null, owner: null, status: null, tokens: [], sel: null, picked: new Set(), batch: false, fresh: null, bundle: false };
 
 const wallet = createWallet({
   chain: { id: CONFIG.chainId, name: CONFIG.chainName, rpc: CONFIG.rpc, explorer: CONFIG.explorer },
@@ -87,6 +89,9 @@ async function setAccount(addr) {
     displayName(mine).then((n) => { if (n && S.account === mine) btn.textContent = n; });
   }
   S.sel = null;
+  S.view = null; // connecting shows the wallet's own Zombies
+  $("useMine").hidden = true;
+  $("lookupNote").textContent = "";
   $("send").hidden = true;
   setBatch(false);
   await loadTokens();
@@ -223,18 +228,65 @@ async function animateInto(canvas, hellId) {
   anim.add({ el: canvas, ctx, frames: canvases, ms, k: 0 });
 }
 
+// ------------------------------------------------------------------ check any wallet (read-only)
+const eth = createPublicClient({ chain: mainnet, transport: http("https://ethereum-rpc.publicnode.com") });
+const BASENAME_RESOLVER = "0xC6d566A56A1aFf6508b41f6c90ff131615583BCD";
+const basenameAbi = parseAbi(["function addr(bytes32) view returns (address)"]);
+async function resolveWho(input) {
+  const v = input.trim();
+  if (isAddress(v)) return getAddress(v);
+  const name = v.toLowerCase();
+  if (!name.includes(".")) throw new Error("Type a wallet address (0x…), an ENS name (name.eth) or a Basename (name.base.eth).");
+  if (name.endsWith(".base.eth")) {
+    const a = await pub.readContract({ address: BASENAME_RESOLVER, abi: basenameAbi, functionName: "addr", args: [namehash(name)] });
+    if (a && !/^0x0+$/.test(a)) return getAddress(a);
+  }
+  const a = await eth.getEnsAddress({ name });
+  if (!a) throw new Error(`${v} doesn't point to a wallet.`);
+  return getAddress(a);
+}
+const readOnly = () => !!S.view;
+async function lookup(v) {
+  if (!v.trim()) return;
+  $("lookupNote").textContent = "Looking up…";
+  try {
+    const a = await resolveWho(v);
+    const url = new URL(location.href);
+    url.searchParams.set("address", a);
+    history.replaceState(null, "", url);
+    await setView(a);
+  } catch (err) {
+    $("lookupNote").textContent = err.shortMessage || err.message || String(err);
+  }
+}
+/** Show another wallet (read-only), or null for the connected one. */
+async function setView(addr) {
+  S.view = addr && addr !== S.account ? addr : null;
+  S.sel = null;
+  $("send").hidden = true;
+  setBatch(false);
+  $("useMine").hidden = !(S.view && S.account);
+  if (!S.view) { $("lookupNote").textContent = ""; $("who").value = ""; }
+  await loadTokens();
+}
+
 // ------------------------------------------------------------------ your zombies in hell
 async function loadTokens() {
   const body = $("yoursBody");
-  if (!S.account) {
+  const who = S.view || S.account;
+  body.classList.toggle("readonly", readOnly());
+  if (!who) {
     $("yoursSub").textContent = CONFIG.sim ? "Pick a holder in the simulation bar above." : "Connect your wallet to see the Zombies In Hell you hold.";
     body.innerHTML = "";
     S.tokens = [];
     updateBatchBar();
     return;
   }
-  $("yoursSub").textContent = "Loading your Zombies from Base…";
-  const who = S.account;
+  $("yoursSub").textContent = readOnly() ? "Loading that wallet's Zombies from Base…" : "Loading your Zombies from Base…";
+  if (readOnly()) {
+    $("lookupNote").textContent = `Showing ${short(who)}: read-only, nothing to sign.`;
+    displayName(who).then((nm) => { if (nm && S.view === who) $("lookupNote").textContent = `Showing ${nm}: read-only, nothing to sign.`; });
+  }
   const [hellIds, n] = await Promise.all([
     pub.readContract({ address: CONFIG.HELL, abi: hellAbi, functionName: "tokensOfOwner", args: [who] }),
     pub.readContract({ address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "balanceOf", args: [who] }),
@@ -243,19 +295,20 @@ async function loadTokens() {
     contracts: Array.from({ length: Number(n) }, (_, i) => ({ address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "tokenOfOwnerByIndex", args: [who, BigInt(i)] })),
     allowFailure: false,
   });
-  if (who !== S.account) return;
+  if (who !== (S.view || S.account)) return; // switched wallets while loading
   const hell = hellIds.map(Number).filter((h) => byHell.has(h)).sort((a, b) => a - b).map((h) => ({ kind: "hell", hellId: h, ...byHell.get(h) }));
   const noArt = hellIds.map(Number).filter((h) => !byHell.has(h));
   const home = zIds.map(Number).filter((z) => byNew.has(z)).sort((a, b) => a - b).map((z) => ({ kind: "home", ...byNew.get(z) }));
   S.tokens = [...hell, ...home];
   const parts = [];
-  if (hell.length) parts.push(`${hell.length} still in hell: click one to send it home${hell.length > 1 ? ", or select several" : ""}.`);
+  if (hell.length && readOnly()) parts.push(`${hell.length} Zombie${hell.length > 1 ? "s" : ""} In Hell still in hell: connect that wallet to send ${hell.length > 1 ? "them" : "it"} home.`);
+  else if (hell.length) parts.push(`${hell.length} still in hell: click one to send it home${hell.length > 1 ? ", or select several" : ""}.`);
   if (home.length) parts.push(`${home.length} already home in Zombies On Base, fully onchain.`);
   if (noArt.length) parts.push(`Zombie In Hell ${noArt.map((h) => "#" + h).join(", ")} can't go through yet (its art is still being recovered).`);
   $("yoursSub").textContent = parts.length ? parts.join(" ") : "This wallet doesn't hold any Zombies In Hell.";
   body.innerHTML = S.tokens.map((t) => {
     const cls = (t.hellId === S.sel ? " sel" : t.newId === S.fresh ? " fresh" : "") + (t.kind === "home" ? " locked" : "");
-    const tag = t.kind === "hell" ? `<span class="ztag off">In hell · click to send it home</span>` : `<span class="ztag ok">Home · fully onchain</span>`;
+    const tag = t.kind === "hell" ? `<span class="ztag off">${readOnly() ? "Still in hell" : "In hell · click to send it home"}</span>` : `<span class="ztag ok">Home · fully onchain</span>`;
     return `<button class="ztile${cls}" data-hell="${t.hellId}" data-kind="${t.kind}">
       <span class="zdot ${t.kind === "home" ? "on" : "off"}"></span><canvas></canvas>
       <div class="zbody"><div class="zname">${nameOf(t.slot)}</div><span class="zid">${t.kind === "hell" ? `Hell #${t.hellId} → token ${fmtId(t.newId)}` : `Token ${fmtId(t.newId)}`}</span>${tag}</div></button>`;
@@ -264,7 +317,7 @@ async function loadTokens() {
     const h = Number(b.dataset.hell);
     animateInto(b.querySelector("canvas"), h);
     b.addEventListener("click", () => {
-      if (b.dataset.kind !== "hell") return;
+      if (b.dataset.kind !== "hell" || readOnly()) return;
       if (S.batch) togglePick(h);
       else select(h);
     });
@@ -402,7 +455,7 @@ function showFinal(hellId, d) {
 // ------------------------------------------------------------------ several at once
 function updateBatchBar() {
   const hell = S.tokens.filter((t) => t.kind === "hell");
-  const show = !!(S.account && CONFIG.PORTAL && hell.length >= 2);
+  const show = !!(S.account && !readOnly() && CONFIG.PORTAL && hell.length >= 2);
   $("batchBar").hidden = !show;
   if (!show) return;
   const n = S.picked.size;
@@ -597,6 +650,13 @@ $("batchAck").onchange = updateBatchBar;
 $("batchGo").onclick = batchGo;
 $("batchRevoke").onclick = batchRevoke;
 $("btnPause").onclick = togglePause;
+$("lookup").addEventListener("submit", (e) => { e.preventDefault(); lookup($("who").value); });
+$("useMine").onclick = () => {
+  const url = new URL(location.href);
+  url.searchParams.delete("address");
+  history.replaceState(null, "", url);
+  setView(null);
+};
 setupSim();
 $("connect").textContent = CONFIG.sim ? "Simulation" : "Connect Wallet";
 requestAnimationFrame(tick);
@@ -612,6 +672,8 @@ requestAnimationFrame(tick);
     $("heroStats").innerHTML = stats([["–", "Couldn't reach Base"]]);
   }
   updateButtons();
+  const q = new URLSearchParams(location.search).get("address"); // a shared link: ?address=0x… / name.eth
+  if (q) { $("who").value = q; lookup(q); }
   await loadHome();
   window.__hellBooted = true;
 })();

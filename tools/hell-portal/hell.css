@@ -65,3 +65,10 @@ html[data-theme="light"]{
   .hero-fire{ width:160px; height:160px; }
   .hgrid{ grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
 }
+
+/* check any wallet (read-only), same look as the Zombie Portal's lookup */
+.lookup{ display:flex; gap:10px; flex-wrap:wrap; margin:0 0 6px; max-width:720px; }
+.lookup input{ flex:1 1 320px; min-width:0; font:13px var(--font-ui); padding:11px 14px; background:var(--panel); color:var(--text); border:1px solid var(--border); }
+.lookup input:focus{ outline:none; border-color:var(--accent); }
+#lookupNote{ margin:4px 0 18px; }
+.zgrid.readonly .ztile{ cursor:default; }

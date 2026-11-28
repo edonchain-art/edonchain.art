@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=3">
 <link rel="stylesheet" href="../../assets/ed.css?v=3">
 <link rel="stylesheet" href="../zombie-portal/style.css?v=13">
-<link rel="stylesheet" href="hell.css?v=2">
+<link rel="stylesheet" href="hell.css?v=3">
 </head>
 <body>
 <div id="simBar" class="sim-bar" hidden></div>
@@ -55,6 +55,12 @@
   <section id="yours" class="section">
     <h2 class="pixel">Your Zombies In Hell</h2>
     <p class="sub" id="yoursSub">Connect your wallet to see the Zombies In Hell you hold.</p>
+    <form class="lookup" id="lookup" autocomplete="off">
+      <input id="who" placeholder="Or check any wallet: address, ENS or Basename (e.g. edonchain.eth)" spellcheck="false">
+      <button class="btn ghost" type="submit">Check wallet</button>
+      <button class="btn ghost" type="button" id="useMine" hidden>Back to my wallet</button>
+    </form>
+    <p class="note small muted" id="lookupNote"></p>
     <div class="card batch" id="batchBar" hidden>
       <div><b class="pixel">Send several at once</b>
         <p class="muted small">Pick Zombies In Hell below (or all of them) and send them home <b>for free</b>. Your wallet asks for one approval,
@@ -130,6 +136,6 @@
 </main>
 
 <script src="../../assets/ed.js"></script>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
