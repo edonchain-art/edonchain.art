@@ -15,7 +15,7 @@ import { CONFIG } from "./config.js?v=11";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
 import { renderSVG, hexToBytes, EFFECTS, packMix, validMix } from "./glitch.js?v=11";
-import { initHub, onTokens, openCert, setWhoName, fillOffchainArt } from "./hub/hub.js?v=2";
+import { initHub, onTokens, openCert, setWhoName, fillOffchainArt, HELL_OFFSET } from "./hub/hub.js?v=3";
 
 // ------------------------------------------------------------------ chain
 const zombiesAbi = parseAbi([
@@ -358,7 +358,8 @@ async function loadTokens() {
   S.tokens = ids.map(Number).sort((a, b) => a - b).map((id) => ({
     id,
     // 1-1117: offchain art, can go through. 1118+: already onchain. 1,000,001+: through the portal.
-    kind: id >= 1 && id <= LAST_ID ? "eligible" : id > CONFIG.ID_OFFSET ? "portaled" : "onchain",
+    // 2,000,001+: Zombies In Hell that came home through the Hell Portal
+    kind: id >= 1 && id <= LAST_ID ? "eligible" : id > HELL_OFFSET ? "hell" : id > CONFIG.ID_OFFSET ? "portaled" : "onchain",
   }));
   const elig = S.tokens.filter((t) => t.kind === "eligible").length;
   $("yoursSub").textContent = S.tokens.length === 0
@@ -368,10 +369,11 @@ async function loadTokens() {
   // green dot: fully onchain (through the portal, or minted onchain). Red: offchain art, can go through.
   const DOT = { on: "Fully onchain", off: "Not fully onchain yet: send it through the portal" };
   body.innerHTML = S.tokens.map(({ id, kind }) => {
-    const name = kind === "portaled" ? nameOf(id - CONFIG.ID_OFFSET) : kind === "eligible" ? nameOf(id) : `Zombie ${id}`;
+    const name = kind === "hell" ? `Zombie In Hell #${id - HELL_OFFSET}` : kind === "portaled" ? nameOf(id - CONFIG.ID_OFFSET) : kind === "eligible" ? nameOf(id) : `Zombie ${id}`;
     const chain = kind === "eligible" ? "off" : "on";
     const tag = kind === "eligible" ? `<span class="ztag off">${readOnly() ? "Not yet onchain" : "Not yet · click to portal it"}</span>`
       : kind === "portaled" ? `<span class="ztag ok">Fully onchain</span>`
+      : kind === "hell" ? `<span class="ztag ok">Fully onchain · home from hell</span>`
       : `<span class="ztag ok">Fully onchain · born onchain</span>`;
     const img = ""; // filled in below: offchain art from data/<id>.json, the rest from the contracts
     const locked = kind !== "eligible" || readOnly();
@@ -405,7 +407,8 @@ async function loadTokens() {
   updateReopenCard();
   // portaled / already-onchain thumbnails come from the contracts
   for (const t of S.tokens.filter((t) => t.kind === "portaled")) fillPortaled(t.id);
-  fillOffchainArt(S.tokens.filter((t) => t.kind === "eligible").map((t) => t.id));
+  // offchain Zombies and Zombies In Hell: art drawn here (from the Portal's data / the Hell renderer)
+  fillOffchainArt(S.tokens.filter((t) => t.kind === "eligible" || t.kind === "hell").map((t) => t.id));
   fillFromMetadata(S.tokens.filter((t) => t.kind === "onchain").map((t) => t.id));
 }
 

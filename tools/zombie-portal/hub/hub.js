@@ -7,6 +7,8 @@ import { renderSVG, hexToBytes } from "../glitch.js?v=11";
 import { drawCertificate } from "./cert.js?v=10";
 import { drawCollage, makeCollageGIF, isAnimated, SHAPES } from "./collage.js?v=8";
 import { makeCertificateGIF } from "./certgif.js?v=1";
+import { CONFIG as HELL } from "../../hell-portal/config.js?v=5";
+import { hellSVG } from "../../hell-portal/render.js?v=1";
 
 const LAST_OFFCHAIN = 1117;
 const zombiesAbi = parseAbi(["function tokenURI(uint256) view returns (string)"]);
@@ -45,8 +47,25 @@ function decodeTraits(hex) {
   return { name, desc, traits };
 }
 
+// Zombies In Hell that came home through the Hell Portal: token 2,000,000 + the burned number they replace.
+export const HELL_OFFSET = 2_000_000;
+const hellRendererAbi = parseAbi(["function tokenInfo(uint256 tokenId) view returns (uint256 hellId, bytes art, bytes traits)"]);
+let FIRE = null;
+/** The Hell SVG sets each frame's delay in its own rule (.k1{animation-delay:…}); fold it into that frame's animation
+ *  shorthand so the collage/GIF maker, which freezes "animation:… <delay>ms infinite" at a moment, sees it. Same picture. */
+function hellForHub(svg) {
+  const cycle = /animation:h (\d+)ms/.exec(svg)?.[1];
+  return cycle ? svg.replace(/\.k(\d+)\{animation-delay:(-?\d+)ms\}/g, (m, k, d) => `.k${k}{animation:h ${cycle}ms step-end ${d}ms infinite}`) : svg;
+}
+
 /** One Zombie, ready to draw: art as SVG, name and traits. */
 async function fetchZombie(id) {
+  if (id > HELL_OFFSET) { // came home through the Hell Portal: art + traits live in the Hell renderer, drawn on the shared fire
+    if (!FIRE) FIRE = fetch("../hell-portal/data/fire.hex").then((r) => r.text()).then((t) => t.trim());
+    const [, art, traits] = await pub.readContract({ address: HELL.RENDERER, abi: hellRendererAbi, functionName: "tokenInfo", args: [BigInt(id)] });
+    const d = decodeTraits(traits);
+    return { id, kind: "hell", original: id - HELL_OFFSET, name: d.name, traits: d.traits, glitch: false, svg: hellForHub(hellSVG(await FIRE, art)) };
+  }
   if (id > CONFIG.ID_OFFSET) { // went through the portal: art + traits live in the renderer
     const original = id - CONFIG.ID_OFFSET;
     const [t, art, traits] = await pub.readContract({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "tokenInfo", args: [BigInt(id)] });
@@ -195,7 +214,7 @@ function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 const fileSize = (b) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`);
-const fileId = (z) => (z.kind === "portal" ? z.id : z.original);
+const fileId = (z) => (z.kind === "portal" || z.kind === "hell" ? z.id : z.original);
 
 export async function openCert(id) {
   $("certModal").hidden = false;
