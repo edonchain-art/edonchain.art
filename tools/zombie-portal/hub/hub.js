@@ -5,7 +5,7 @@ import { createPublicClient, http, parseAbi, getAddress, isAddress, namehash, ma
 import { CONFIG } from "../config.js?v=11";
 import { renderSVG, hexToBytes } from "../glitch.js?v=11";
 import { drawCertificate } from "./cert.js?v=10";
-import { drawCollage, makeCollageGIF, isAnimated, SHAPES } from "./collage.js?v=8";
+import { drawCollage, makeCollageGIF, isAnimated, animateGIF, SHAPES } from "./collage.js?v=8";
 import { makeCertificateGIF } from "./certgif.js?v=1";
 import { CONFIG as HELL } from "../../hell-portal/config.js?v=5";
 import { hellSVG } from "../../hell-portal/render.js?v=1";
@@ -222,6 +222,7 @@ export async function openCert(id) {
   $("certLoading").hidden = false;
   $("certCanvas").hidden = true;
   $("certGif").hidden = true;
+  $("artGif").hidden = true;
   let z;
   try { z = await zombie(id); } catch (e) {
     console.warn("zombie", id, e);
@@ -236,6 +237,8 @@ export async function openCert(id) {
   $("certCanvas").hidden = false;
   $("certGif").hidden = !isAnimated(z);
   if (!certGifBusy) $("certGif").textContent = "Download certificate (GIF)";
+  $("artGif").hidden = !isAnimated(z); // any Zombie that moves: animated art, artifacts, glitches, Zombies In Hell
+  if (!artGifBusy) $("artGif").textContent = "Download Zombie art (GIF)";
 }
 const closeCert = () => { $("certModal").hidden = true; document.body.classList.remove("modal-open"); H.cert = null; };
 $("certClose").onclick = closeCert;
@@ -257,6 +260,31 @@ $("certGif").onclick = async () => {
     btn.textContent = "Couldn't make the GIF. Try again.";
   }
   certGifBusy = false;
+  btn.disabled = false;
+};
+// The Zombie's art alone as a GIF, for Zombies that move: same frames and timing as the certificate GIF,
+// 64 px art at 12x (768 px), every pixel a crisp square.
+let artGifBusy = false;
+$("artGif").onclick = async () => {
+  if (artGifBusy || !H.cert) return;
+  artGifBusy = true;
+  const btn = $("artGif"), z = H.cert;
+  btn.disabled = true;
+  try {
+    const S = 64 * 12;
+    const c = document.createElement("canvas");
+    c.width = c.height = S;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, S, S);
+    const blob = await animateGIF(ctx, S, S, [{ z, x: 0, y: 0, t: S }], (p) => { btn.textContent = `Making the GIF… ${Math.round(p * 100)}%`; });
+    saveBlob(blob, `zombie-${fileId(z)}.gif`);
+    btn.textContent = `Downloaded · ${fileSize(blob.size)} GIF`;
+  } catch (e) {
+    console.warn("art gif", e);
+    btn.textContent = "Couldn't make the GIF. Try again.";
+  }
+  artGifBusy = false;
   btn.disabled = false;
 };
 $("artDl").onclick = async () => {
