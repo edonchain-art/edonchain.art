@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hell Portal · Zombies On Base</title>
+<meta name="description" content="215 Zombies On Base were burned to create the Zombie Artifacts, Heroes and Villains. Zombies In Hell are their placeholders. Send yours through the Hell Portal and it joins Zombies On Base, fully onchain and animated, for free.">
+<meta property="og:title" content="Hell Portal · Ed OnChain">
+<meta property="og:url" content="https://edonchain.art/tools/hell-portal/">
+<meta property="og:description" content="The placeholders for the 215 burned Zombies join Zombies On Base: fully onchain, animated, free.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=3">
+<link rel="stylesheet" href="../../assets/ed.css?v=3">
+<link rel="stylesheet" href="../zombie-portal/style.css?v=13">
+<link rel="stylesheet" href="hell.css?v=2">
+</head>
+<body>
+<div id="simBar" class="sim-bar" hidden></div>
+
+<nav class="sitenav">
+  <a class="logo pixel" href="./">HELL<br><span>PORTAL</span></a>
+  <div class="navlist">
+    <a href="#yours"><span class="navnum">01</span>Your Zombies In Hell</a>
+    <a href="#home"><span class="navnum">02</span>Coming home</a>
+    <a href="#how"><span class="navnum">03</span>How it works</a>
+    <a href="#admin" id="navAdmin" hidden><span class="navnum">04</span>Admin</a>
+  </div>
+  <div class="sitenav-footer">
+    <button id="connect" class="connect-btn">Connect Wallet</button>
+    <a class="back" href="../" aria-label="All tools">&larr;<span> All tools</span></a>
+    <a class="hide-mobile" href="../../">edonchain.art</a>
+    <div class="social-row">
+      <a href="https://x.com/EdOnChain" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7.1l-5.5-7.2L4.4 22H1.3l8.1-9.3L1 2h7.3l5 6.6L18.9 2zm-1.2 18h1.9L7.4 3.9H5.4L17.7 20z"/></svg></a>
+    </div>
+    <button class="theme-toggle" id="themeToggle"><svg id="themeIcon" viewBox="0 0 24 24"></svg><span id="themeLabel">Light Mode</span></button>
+  </div>
+</nav>
+
+<main class="content">
+  <div class="hero hell-hero">
+    <div class="hero-text">
+      <div class="eyebrow">Zombies On Base · Zombies In Hell · Fully onchain</div>
+      <h1 class="pixel">HELL<br><span>PORTAL</span></h1>
+      <p class="lead"><b>215 Zombies On Base were burned</b> to create the Zombie Artifacts, Heroes and Villains. Zombies In Hell
+        were made as their placeholders. Send yours through: it burns in hell and joins Zombies On Base as
+        <b>Zombie In Hell #&lt;the number it replaces&gt;</b>,
+        fully onchain and animated. Free.</p>
+    </div>
+    <figure class="hero-zombie"><img class="hero-fire" id="heroFire" alt=""><figcaption id="heroCap"></figcaption></figure>
+    <div class="stats" id="heroStats"></div>
+  </div>
+
+  <section id="yours" class="section">
+    <h2 class="pixel">Your Zombies In Hell</h2>
+    <p class="sub" id="yoursSub">Connect your wallet to see the Zombies In Hell you hold.</p>
+    <div class="card batch" id="batchBar" hidden>
+      <div><b class="pixel">Send several at once</b>
+        <p class="muted small">Pick Zombies In Hell below (or all of them) and send them home <b>for free</b>. Your wallet asks for one approval,
+          then one transaction for every 8 Zombies.</p></div>
+      <div class="btn-row">
+        <button class="btn ghost" id="batchMode">Select several</button>
+        <button class="btn ghost" id="batchAll" hidden>Select all</button>
+        <button class="btn" id="batchGo" hidden disabled>Send home</button>
+        <button class="btn ghost" id="batchRevoke" hidden>Remove the "all Zombies In Hell" approval</button>
+      </div>
+      <label class="ack" id="batchAckRow" hidden><input type="checkbox" id="batchAck">
+        <span>I understand that every selected Zombie In Hell is burned, and comes back as a new token in Zombies On Base
+        (#2,000,000 + the number it replaces), fully onchain. This can't be undone.</span></label>
+      <div class="note" id="batchOut"></div>
+    </div>
+    <div class="zgrid" id="yoursBody"></div>
+
+    <div class="send card" id="send" hidden>
+      <div class="send-art">
+        <div class="pair">
+          <figure><img id="sendBefore" alt=""><figcaption>Now · Zombies In Hell <b id="sendHell"></b><span>image hosted offchain</span></figcaption></figure>
+          <div class="arrow">→</div>
+          <figure class="on"><img id="sendAfter" alt=""><figcaption>After · Zombies On Base <b id="sendNew"></b><span>fully onchain</span></figcaption></figure>
+        </div>
+      </div>
+      <div class="send-info">
+        <div class="result-name" id="sendName"></div>
+        <p class="muted small" id="sendDesc"></p>
+        <div class="traits-head">Traits</div>
+        <ul class="traits" id="sendTraits"></ul>
+        <div class="cost"><span>Price</span><b>Free (just Base gas)</b></div>
+        <label class="ack"><input type="checkbox" id="ack">
+          <span>I understand my Zombie In Hell <b id="ackHell"></b> is burned, and comes back as <b id="ackNew"></b> in Zombies On Base,
+            fully onchain. This can't be undone.</span></label>
+        <div class="go-steps">
+          <button class="btn" id="btnApprove">1. Approve</button>
+          <button class="btn big" id="btnGo">2. Send through the Hell Portal</button>
+        </div>
+        <div class="note" id="sendOut"></div>
+      </div>
+    </div>
+    <div class="final" id="final" hidden></div>
+  </section>
+
+  <section id="home" class="section">
+    <h2 class="pixel">Coming home</h2>
+    <p class="sub" id="homeSub">All 215 Zombies In Hell. Green: home in Zombies On Base, fully onchain. Red: still in hell.</p>
+    <div class="hgrid" id="homeGrid"></div>
+  </section>
+
+  <section id="how" class="section">
+    <h2 class="pixel">How it works</h2>
+    <ol class="steps">
+      <li><b>215 burned Zombies.</b> To create the Zombie Artifacts, Heroes and Villains, 215 Zombies On Base were burned and their numbers
+        disappeared from the collection. Zombies In Hell were made as placeholders for them, one for each burned number.</li>
+      <li><b>Your Zombie In Hell burns.</b> The Hell Portal checks that you hold it, then burns it. Only you can send your own Zombie through.</li>
+      <li><b>It comes home.</b> The same Zombie, with the same traits plus <b>Background: In Hell</b> and <b>Animated: Yes</b>, is minted in Zombies On Base as
+        <b>Zombie In Hell #&lt;the number it replaces&gt;</b> (token #2,000,000 + that number) and sent to your wallet.</li>
+      <li><b>Fully onchain.</b> The art, the animated fire and the traits are stored on Base and drawn by a contract. No image links that can break.</li>
+      <li><b>Free.</b> No fee, just the Base network fee (a fraction of a cent).</li>
+    </ol>
+    <p class="muted small" id="contracts"></p>
+  </section>
+
+  <section id="admin" class="section" hidden>
+    <h2 class="pixel">Admin</h2>
+    <div class="card">
+      <p class="muted small" id="adminState"></p>
+      <div class="btn-row"><button class="btn ghost" id="btnPause">Pause</button></div>
+      <div class="note" id="adminOut"></div>
+    </div>
+  </section>
+</main>
+
+<script src="../../assets/ed.js"></script>
+<script type="module" src="app.js?v=5"></script>
+</body>
+</html>
