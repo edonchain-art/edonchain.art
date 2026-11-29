@@ -4,7 +4,7 @@ name: Zombie feed GIFs
 
 on:
   schedule:
-    - cron: "*/5 * * * *" # GitHub often runs these late; the feed keeps checking for a few hours
+    - cron: "7,22,37,52 * * * *" # off-peak minutes (busy :00/:05 slots get dropped); the feed keeps checking for 6 hours
   workflow_dispatch:
 
 permissions:
