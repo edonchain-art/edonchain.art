@@ -317,7 +317,8 @@ h1.pixel span{ color:var(--accent); }
   .sitenav .logo{ margin:0; font-size:12px; line-height:1.35; flex:none; }
   .navlist{ flex-direction:row; flex-wrap:nowrap; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; gap:2px; }
   .navlist::-webkit-scrollbar{ display:none; }
-  .navlist a{ padding:8px 10px; white-space:nowrap; flex:none; }
+  .navlist a{ padding:8px 7px; white-space:nowrap; flex:none; }
+  .navlist .navnum{ margin-right:5px; }
   .navlist .navsub{ display:none; }
   /* Tool pages also carry a wallet button: logo + buttons on a first thin row, the menu on a second one. */
   .sitenav:has(.connect-btn){ flex-wrap:wrap; row-gap:4px; }

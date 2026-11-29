@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Zombie Portal · Ed OnChain</title>
+<meta name="description" content="The Zombie Portal is officially open. Take your Zombies On Base fully onchain, for free: same art, same name, every pixel inside a contract on Base.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The Zombie Portal · Ed OnChain">
+<meta property="og:description" content="The Zombie Portal is officially open. Take your Zombies On Base fully onchain, for free: same art, same name, every pixel inside a contract on Base.">
+<meta property="og:url" content="https://edonchain.art/blog/zombie-portal-launch/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@EdOnChain">
+<meta property="og:image" content="https://edonchain.art/blog/zombie-portal-launch/cover.jpg">
+<meta name="twitter:image" content="https://edonchain.art/blog/zombie-portal-launch/cover.jpg">
+<link rel="canonical" href="https://edonchain.art/blog/zombie-portal-launch/">
+<link rel="alternate" type="application/rss+xml" title="Ed OnChain blog" href="../../blog/feed.xml">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="../../favicon-192.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png?v=3">
+<link rel="stylesheet" href="../../assets/ed.css?v=6">
+<link rel="stylesheet" href="../../blog/blog.css?v=2">
+</head>
+<body>
+
+<nav class="sitenav">
+  <a class="logo pixel" href="../../">ED<br><span>ONCHAIN</span></a>
+  <div class="navlist">
+    <a href="../../"><span class="navnum">01</span>Archive</a>
+    <a href="../../tools/"><span class="navnum">02</span>Tools</a>
+    <a href="../../blog/" class="active"><span class="navnum">03</span>Blog</a>
+  </div>
+  <div class="sitenav-footer">
+    <div class="social-row">
+      <a href="https://x.com/EdOnChain" target="_blank" rel="noopener" aria-label="X"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7.1l-5.5-7.2L4.4 22H1.3l8.1-9.3L1 2h7.3l5 6.6L18.9 2zm-1.2 18h1.9L7.4 3.9H5.4L17.7 20z"/></svg></a>
+    </div>
+    <a class="hide-mobile" href="https://onchainusers.art" target="_blank" rel="noopener">onchainusers.art ↗</a>
+    <button class="theme-toggle" id="themeToggle"><svg id="themeIcon" viewBox="0 0 24 24"></svg><span id="themeLabel">Light Mode</span></button>
+  </div>
+</nav>
+
+<main class="content">
+
+<article class="post">
+  <a class="back" href="../">← Blog</a>
+  <img class="post-cover" src="cover.jpg" alt="The Zombie Portal: a zombie hand reaching up toward a glowing portal over dark mountains">
+  <h1 class="post-title">The Zombie Portal</h1>
+  <div class="byline">
+    <img class="avatar" src="../../apple-touch-icon.png?v=3" alt="">
+    <div class="who"><b>Ed ⟠</b><span>@EdOnChain · <time datetime="2026-11-20">November 20, 2026</time> · Log 02</span></div>
+    <a class="xlink" href="https://x.com/EdOnChain/status/2123758766604578949" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7.1l-5.5-7.2L4.4 22H1.3l8.1-9.3L1 2h7.3l5 6.6L18.9 2zm-1.2 18h1.9L7.4 3.9H5.4L17.7 20z"/></svg>Read on X ↗</a>
+  </div>
+  <div class="post-body">
+<p>Today the Zombie Portal opens on <a href="https://edonchain.art">edonchain.art</a>.</p>
+<p>Zombies On Base has 999 Zombies plus 118 artifacts. Until now, their art lived behind a link: the token pointed to an image file stored on Arweave.</p>
+<p>The portal fixes that, one Zombie at a time, without changing a single pixel.</p>
+<h2>What the portal does?</h2>
+<p>You send your Zombie through. In one transaction:</p>
+<ol><li><b>Your old token is burned.</b></li><li><b>The exact same art and traits are written into a contract on Base.</b></li><li><b>A new token is minted to you,</b> numbered #1,000,000 plus the old number. Zombie #676 becomes <b>#1,000,676.</b></li></ol>
+<figure class="pmedia"><video src="how-the-portal-works.mp4" autoplay muted loop playsinline preload="metadata" aria-label="How the Zombie Portal works"></video></figure>
+<p>Same Zombie. Same name. Same traits. The only thing that changes is where it lives: not behind a link anymore, but inside the chain itself. As long as Base exists, so does your Zombie.</p>
+<p>Going through clean is free; you only pay Base gas, usually a few cents.</p>
+<h2>Why fully onchain matters?</h2>
+<p>An image behind a link depends on that link. Storage networks like Arweave are built to last, but the token still only holds an address, and something outside the chain has to answer it.</p>
+<p>A fully onchain Zombie is different. Its pixels are stored in contract storage on Base, and the image is built by a contract whenever anyone asks for it. Wallets, marketplaces, other contracts, anyone in the future can read it straight from the chain. There is no file to lose and no server to keep paying for.</p>
+<figure class="pmedia"><img src="onchainchecker.png" alt="OnChainChecker rating Zombie #1,000,003 5/5, fully on-chain" loading="lazy"><figcaption><a href="https://onchainchecker.xyz/collection/base/0xa2d33352e3e2b4fe1b8af7387c375828197bcd9b/1000003">https://onchainchecker.xyz/collection/base/0xa2d33352e3e2b4fe1b8af7387c375828197bcd9b/1000003</a></figcaption></figure>
+<h2>How it works?</h2>
+<p>This took a lot of small pieces. Here is every one of them.</p>
+<p><b>1. Turning images into pixels</b></p>
+<p>Every original Zombie image was converted back into its exact pixel grid: 65×65 for the Zombies and 64×64 for the Punks and other artifacts. Each image became a small color palette plus a list of horizontal runs. That's the most compact way to store pixel art.</p>
+<figure class="pmedia"><video src="step1-pixels.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Turning images into pixels"></video><figcaption>Turning images into pixels</figcaption></figure>
+<p><b>2. A fingerprint nobody can fake</b></p>
+<p>Before launch, the art and traits of all 1,117 Zombies were hashed into a single fingerprint, a Merkle root, and that root is locked inside the portal contract.</p>
+<p>When you go through the portal, your Zombie's art and traits travel with your transaction, and the contract checks them against the fingerprint. If a single byte is different, it rejects the whole thing. So the art that ends up onchain is the original art. Nobody, including me, can sneak in something else.</p>
+<figure class="pmedia"><video src="step2-fingerprint.mp4" autoplay muted loop playsinline preload="metadata" aria-label="A fingerprint nobody can fake"></video><figcaption>A fingerprint nobody can fake</figcaption></figure>
+<p><b>3. Storing the pixels on Base</b></p>
+<p>The art is stored with a technique called SSTORE2: the bytes are written as the code of a tiny contract that can never run. It's the cheapest way to keep a lot of data on an EVM chain, and once written, it can never be changed. Big animated pieces are split across up to three of these stores.</p>
+<figure class="pmedia"><video src="step3-storage.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Storing the pixels on Base"></video><figcaption>Storing the pixels on Base</figcaption></figure>
+<p><b>4. Drawing the image, live</b></p>
+<p>A second contract, the renderer, rebuilds your Zombie's SVG every time someone looks at it. Each stored run becomes one pixel-perfect rectangle, and animated Zombies get their frames back as a loop. The hot paths are written in assembly, so even the heaviest Zombie renders in a single read.</p>
+<p>The renderer also returns the metadata: name, description and traits, all from onchain data.</p>
+<figure class="pmedia"><video src="step4-renderer.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Drawing the image, live"></video><figcaption>Drawing the image, live</figcaption></figure>
+<p><b>5. Cleaning up the traits</b></p>
+<p>Since every Zombie was getting rewritten anyway, I used the moment to fix the collection's old trait spelling:</p>
+<ul><li>every trait starts with a capital letter;</li><li>duplicates spelled two ways became one (<b>gold chain</b> and <b>Gold Chain</b> → <b>Gold Chain</b>)</li><li>typos are fixed (<b>Earing</b> → <b>Earring</b>, <b>mustach</b> → <b>Mustache</b>)</li><li>every Zombie now says <b>Animated: Yes</b> or <b>Animated: No</b></li><li>Zombie Punks got <b>Background: Not For Sale</b>.</li></ul>
+<p>Nothing about how any Zombie looks changed.</p>
+<figure class="pmedia"><video src="step5-traits.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Cleaning up the traits"></video><figcaption>Cleaning up the traits</figcaption></figure>
+<h2>The Portal Lab: come out glitched</h2>
+<p>Going through clean is free. If you want your Zombie to come out different, the Portal Lab lets you mix a glitch from eight effects: <em>Block Corruption</em>, <em>Pixel Sort</em>, <em>Smear</em>, <em>Scan Tear</em>, <em>RGB Split</em>, <em>Ghost Signal</em>, <em>Line Dropout</em> and <em>Corrupt Band</em>. Each effect has a strength from 0 to 100, and you can reroll the placement until it feels right.</p>
+<ul><li><b>Glitched: 0.0006 ETH.</b> On a static Zombie, the glitch is baked into its pixels.</li><li><b>Animated: 0.0025 ETH (the original Zombie mint price).</b> Adding animation is like minting a new Zombie. Scan Tear, RGB Split, Ghost Signal, Line Dropout and Corrupt Band play as animation, at a speed from 1 (rare twitch) to 10 (frantic).</li></ul>
+<p>The glitch is applied when the image is drawn, so <b>your original pixels are never lost</b>. Your Zombie gets one new trait, <b>Glitch: Yes,</b> and the exact recipe (every strength, the speed and the placement) is written into its description. The preview in the Lab is drawn by the same code the contract runs, so what you see is exactly what you get. Your mix is locked forever.</p>
+<figure class="pmedia"><video src="through-the-portal-3x3.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Zombies fully onchain created with The Zombie Portal."></video><figcaption>Zombies fully onchain created with The Zombie Portal.</figcaption></figure>
+<h2>Built to be trusted</h2>
+<ul><li><b>No upgrades, no backdoors.</b> Neither contract has a proxy, <em>delegatecall</em> or <em>selfdestruct</em>. Once art is written for a token, it can never be overwritten.</li><li><b>The portal can only do one thing:</b> burn Zombie #N from its holder, then mint #1,000,000 + N to that same holder.</li><li><b>Tested hard.</b> I ran it against the real Zombies contract on a copy of Base, fuzzed it with random callers, payments and glitch mixes, ran the Slither static analyzer, and rendered every one of the 1,117 Zombies with the heaviest possible glitch mixes, 3,222 renders in all, with no failures.</li><li><b>Verified.</b> Both contracts are verified on Basescan and Sourcify, so anyone can read the code.</li></ul>
+<p>To be clear, this was an internal review, not a paid third-party audit. The code is public for anyone who wants to check it.</p>
+<h2>For holders</h2>
+<ul><li><b>Easy in.</b> Connect at <a href="https://edonchain.art/tools/zombie-portal/">edonchain.art/tools/zombie-portal</a>, pick a Zombie and go. Smart-account wallets like MetaMask's approve and go through in <b>one confirmation.</b></li><li><b>Bring the whole horde.</b> Batch mode sends up to 10 Zombies per transaction, free when they go through clean.</li><li><b>Open until December 31, 2026.</b> After that the portal closes by itself, but any holder of a Zombie #1–#1117 can reopen it for everyone for 24 hours for 0.0006 ETH. The portal is automated.</li><li><b>One way only.</b> Burning can't be undone. Any listing of the old token ends, and marketplaces show the new token as a new item.</li></ul>
+<h2>Quick answers</h2>
+<ul><li><em>Does my Zombie change?</em></li></ul>
+<p>No. Same art, same name, same traits (cleaned up). A glitch only adds traits.</p>
+<ul><li><em>Why a new token number?</em></li></ul>
+<p>The old token has to be burned so each Zombie exists only once. Its new number is #1,000,000 plus the old one, so it's easy to find.</p>
+<ul><li><em>Why does OpenSea say "Airdrop"?</em></li></ul>
+<p>The portal mints your new Zombie to itself and hands it to you in the same transaction (safer for every kind of wallet), and OpenSea labels that kind of mint an airdrop. It's your Zombie, minted in the portal.</p>
+<ul><li><em>What about #1118 and up?</em></li></ul>
+<p>They're already fully onchain. No need to go through.</p>
+<h2>Your Zombie is next.</h2>
+<p><a href="https://edonchain.art/tools/zombie-portal/">The Zombie Portal</a></p>
+<p><a href="https://edonchain.art/tools/zombie-portal/">https://edonchain.art/tools/zombie-portal/</a></p>
+<p>One way in. Forever on the other side. 🧟‍♂️⚡</p>
+<h2>Contracts (Base):</h2>
+<ul><li><b>Portal:</b> <a href="https://basescan.org/address/0x9a2774d4625016458002952a45a9535cc7cb3ebb#code">https://basescan.org/address/0x9a2774d4625016458002952a45a9535cc7cb3ebb#code</a></li><li><b>Renderer:</b> <a href="https://basescan.org/address/0x4bb9d87664dda121d1094dfe400bb6f9284f70b8#code">https://basescan.org/address/0x4bb9d87664dda121d1094dfe400bb6f9284f70b8#code</a></li><li><b>Zombies On Base:</b> <a href="https://basescan.org/address/0xa2d33352e3e2b4fe1b8af7387c375828197bcd9b">https://basescan.org/address/0xa2d33352e3e2b4fe1b8af7387c375828197bcd9b</a></li></ul>
+  </div>
+  <aside class="authorcard">
+    <img class="avatar" src="../../apple-touch-icon.png?v=3" alt="">
+    <div class="who"><b>Ed ⟠</b><span>@EdOnChain</span><p>Pixel artist. Building FOC art for <a href="https://x.com/ZombiesOnBase" target="_blank" rel="noopener">@zombiesonbase</a> and <a href="https://x.com/onchainUsers" target="_blank" rel="noopener">@onchainUsers</a></p></div>
+    <a class="follow" href="https://x.com/EdOnChain" target="_blank" rel="noopener">Follow</a>
+  </aside>
+  <div class="post-end">
+    <a class="xlink" href="https://x.com/EdOnChain/status/2123758766604578949" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7.1l-5.5-7.2L4.4 22H1.3l8.1-9.3L1 2h7.3l5 6.6L18.9 2zm-1.2 18h1.9L7.4 3.9H5.4L17.7 20z"/></svg>Read on X ↗</a>
+    <a class="share" href="https://x.com/intent/post?text=The%20Zombie%20Portal&amp;url=https%3A%2F%2Fedonchain.art%2Fblog%2Fzombie-portal-launch%2F" target="_blank" rel="noopener">Share on X ↗</a>
+  </div>
+  <nav class="postnav"><a class="older" href="../zombies-one-collection/"><span>← Older</span>All Zombies in ONE collection is a reality!</a><a class="newer" href="../hell-portal-launch/"><span>Newer →</span>The Hell Portal: bringing Zombies In Hell home, fully onchain</a></nav>
+</article>
+
+<footer class="site-footer">
+  <span>© 2026 Ed OnChain</span>
+  <span><a href="../../blog/feed.xml">RSS</a> · <a href="https://x.com/EdOnChain" target="_blank" rel="noopener">@EdOnChain</a> · <a href="https://onchainusers.art" target="_blank" rel="noopener">onchainusers.art</a></span>
+</footer>
+</main>
+<script src="../../assets/ed.js"></script>
+</body>
+</html>

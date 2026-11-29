@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>Ed OnChain · Blog</title>
+<link>https://edonchain.art/blog/</link>
+<description>The Ed OnChain log: every announcement and article about what we&#x27;re building, newest first.</description>
+<atom:link href="https://edonchain.art/blog/feed.xml" rel="self" type="application/rss+xml"/>
+<language>en</language>
+<item>
+<title>The Hell Portal: bringing Zombies In Hell home, fully onchain</title>
+<link>https://edonchain.art/blog/hell-portal-launch/</link>
+<guid isPermaLink="true">https://edonchain.art/blog/hell-portal-launch/</guid>
+<pubDate>Sun, 29 Nov 2026 12:00:00 +0000</pubDate>
+<description>The 215 Zombies In Hell, airdropped to the holders who burned Zombies in the live auctions, can now come home to Zombies On Base, fully onchain and animated in their fire. Free, just gas.</description>
+<enclosure url="https://edonchain.art/blog/hell-portal-launch/cover.png" type="image/png" length="176170"/>
+</item>
+<item>
+<title>The Zombie Portal</title>
+<link>https://edonchain.art/blog/zombie-portal-launch/</link>
+<guid isPermaLink="true">https://edonchain.art/blog/zombie-portal-launch/</guid>
+<pubDate>Fri, 20 Nov 2026 12:00:00 +0000</pubDate>
+<description>The Zombie Portal is officially open. Take your Zombies On Base fully onchain, for free: same art, same name, every pixel inside a contract on Base.</description>
+<enclosure url="https://edonchain.art/blog/zombie-portal-launch/cover.jpg" type="image/jpeg" length="151314"/>
+</item>
+<item>
+<title>All Zombies in ONE collection is a reality!</title>
+<link>https://edonchain.art/blog/zombies-one-collection/</link>
+<guid isPermaLink="true">https://edonchain.art/blog/zombies-one-collection/</guid>
+<pubDate>Sun, 11 Jan 2026 12:00:00 +0000</pubDate>
+<description>All Zombies now live in one unified collection, Zombies On Base. The last 400+ Zombies left in the old Based Zombies contract were minted into the new collection, and the old contract is no longer supported.</description>
+<enclosure url="https://edonchain.art/blog/zombies-one-collection/cover.jpg" type="image/jpeg" length="58350"/>
+</item>
+</channel>
+</rss>
