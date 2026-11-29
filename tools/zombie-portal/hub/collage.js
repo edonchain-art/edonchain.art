@@ -84,13 +84,13 @@ export async function drawCollage(canvas, picks, { shape = "wide", holder = "", 
 const ANIM = /animation:([\w-]+) (\d+)ms ([\w-]+(?:\(\d+\))?)(?: (-?\d+)ms)? infinite/g;
 
 /** The same SVG frozen at time t (ms): every animation paused at that moment. */
-const frozenAt = (svg, t) => svg.replace(ANIM, (m, name, per, fn, delay) => `animation:${name} ${per}ms ${fn} ${(Number(delay) || 0) - t}ms infinite paused`);
+export const frozenAt = (svg, t) => svg.replace(ANIM, (m, name, per, fn, delay) => `animation:${name} ${per}ms ${fn} ${(Number(delay) || 0) - t}ms infinite paused`);
 
 /**
  * GIF timing. The step follows the animated art's own frame times (some switch every 30 ms) so no frame is skipped;
  * the loop lasts until every animation lines up, or about 3 seconds of whole art cycles when that would take too long.
  */
-function timing(svgs) {
+export function timing(svgs) {
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const lcm = (a, b) => (a * b) / gcd(a, b);
   const all = new Set(), art = new Set(), times = new Set();

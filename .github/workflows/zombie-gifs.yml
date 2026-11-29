@@ -1,0 +1,38 @@
+# #zombiefeed: make the animated GIF of each new Zombie Portal mint that moves (tools/zombie-portal/gif/<id>.gif).
+# The feed posts each mint right away with a still picture, then edits the post to this GIF once it's on the site.
+name: Zombie feed GIFs
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # GitHub often runs these late; the feed keeps checking for a few hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zombie-gifs
+  cancel-in-progress: false
+
+jobs:
+  gifs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Make GIFs for new animated mints
+        env:
+          CHROME: google-chrome
+        run: node .github/zombie-gifs/make.mjs
+      - name: Commit them
+        run: |
+          git add tools/zombie-portal/gif
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Zombie feed GIFs: $(git diff --cached --name-only | grep -c '\.gif$') new"
+          git pull --rebase --quiet
+          git push
