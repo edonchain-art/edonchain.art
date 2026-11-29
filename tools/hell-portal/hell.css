@@ -16,6 +16,12 @@ html[data-theme="light"]{
   --px-shadow-btn:#B03A0C;
 }
 
+/* rising fire pixels behind the page (embers.js) */
+.embers{ position:fixed; inset:0; width:100vw; height:100vh; z-index:0; pointer-events:none; }
+.content{ position:relative; z-index:1; }
+.sitenav{ z-index:2; } /* keeps its own fixed / static position from ed.css */
+@media (max-width:900px){ .sitenav{ position:relative; } } /* static there: needs a position to sit above the embers */
+
 .hell-hero{ display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:28px; align-items:center; }
 .hell-hero .stats{ grid-column:1 / -1; }
 .hero-fire{ width:220px; height:220px; image-rendering:pixelated; border:1px solid var(--accent); box-shadow:6px 6px 0 var(--accent-dim); background:#000; }
