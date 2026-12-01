@@ -97,3 +97,8 @@ body.modal-open{ overflow:hidden; }
   .modal{ padding:10px; }
   .modal-box{ padding:12px; }
 }
+
+/* while a GIF is being made: the picker's thumbnails are taken off the page (dozens of moving SVGs cost phones memory) */
+#collageMaker.gif-busy #pickGrid{ display:none; }
+.pick-paused{ display:none; font-size:13px; color:var(--muted); padding:18px 4px; }
+#collageMaker.gif-busy .pick-paused{ display:block; }

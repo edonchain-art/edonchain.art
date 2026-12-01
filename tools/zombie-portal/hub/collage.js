@@ -129,6 +129,16 @@ function canonical(svg, t) {
     return `animation:${name} ${per}ms ${fn} ${-Math.round(mid * 1000) / 1000}ms infinite paused`;
   });
 }
+// phones (touch screens) get less memory: fewer big SVGs decoding at the same time
+const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+/** 53-bit hash of a string (cyrb53): two different moments sharing one is practically impossible. */
+function hash(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
 /** The SVG at time t, ready to draw: hidden frames dropped, everything else paused at that moment. */
 export const frameAt = (svg, t) => canonical(onlyShowing(svg, t), t);
 
@@ -197,19 +207,21 @@ export async function animateGIF(ctx, W, H, moving, onProgress = () => {}) {
   // Each frame of each moving Zombie is kept as plain 64×64 pixels (16 KB), not as a canvas: phones only allow a page
   // a limited number of canvases, and a big GIF collage needs thousands of these tiles.
   const cache = moving.map(() => new Map()); // per Zombie: time → pixels
-  const seen = moving.map(() => new Map()); // per Zombie: SVG text → pixels (moments that look the same)
+  const seen = moving.map(() => new Map()); // per Zombie: hash of the SVG text → pixels (moments that look the same)
+  // keyed by a hash, not the text itself: keeping every moment's SVG text (up to ~90 MB for a big collage) is what
+  // pushed phones over their memory limit
   const tiles = new Array(count);
   const toPixels = (c) => { if (!c) return null; const d = c.getContext("2d").getImageData(0, 0, 64, 64); c.width = c.height = 0; return d; };
-  const BATCH = Math.max(1, Math.min(12, Math.floor(16 / Math.max(1, moving.length)))); // ~16 SVGs decoding at once at most
+  const BATCH = Math.max(1, Math.min(12, Math.floor((PHONE ? 4 : 16) / Math.max(1, moving.length)))); // SVGs decoding at once, at most
   for (let f0 = 0; f0 < count; f0 += BATCH) {
     const batch = [];
     for (let f = f0; f < Math.min(count, f0 + BATCH); f++) {
       batch.push(Promise.all(moving.map(({ z }, j) => {
         const t = own[j] ? (f * step) % own[j] : f * step;
         if (!cache[j].has(t)) {
-          const svg = frameAt(z.svg, t);
-          if (!seen[j].has(svg)) seen[j].set(svg, art64({ svg }, { fresh: true }).then(toPixels));
-          cache[j].set(t, seen[j].get(svg));
+          const svg = frameAt(z.svg, t), key = hash(svg);
+          if (!seen[j].has(key)) seen[j].set(key, art64({ svg }, { fresh: true }).then(toPixels));
+          cache[j].set(t, seen[j].get(key));
         }
         return cache[j].get(t);
       })).then((a) => { tiles[f] = a; }));

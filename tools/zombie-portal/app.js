@@ -15,7 +15,7 @@ import { CONFIG } from "./config.js?v=11";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
 import { renderSVG, hexToBytes, EFFECTS, packMix, validMix } from "./glitch.js?v=11";
-import { initHub, onTokens, openCert, setWhoName, fillOffchainArt, HELL_OFFSET } from "./hub/hub.js?v=9";
+import { initHub, onTokens, openCert, setWhoName, fillOffchainArt, HELL_OFFSET } from "./hub/hub.js?v=10";
 
 // ------------------------------------------------------------------ chain
 const zombiesAbi = parseAbi([

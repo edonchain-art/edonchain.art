@@ -5,8 +5,8 @@ import { createPublicClient, http, parseAbi, getAddress, isAddress, namehash, ma
 import { CONFIG } from "../config.js?v=11";
 import { renderSVG, hexToBytes } from "../glitch.js?v=11";
 import { drawCertificate } from "./cert.js?v=11";
-import { drawCollage, makeCollageGIF, isAnimated, animateGIF, SHAPES } from "./collage.js?v=13";
-import { makeCertificateGIF } from "./certgif.js?v=2";
+import { drawCollage, makeCollageGIF, isAnimated, animateGIF, SHAPES } from "./collage.js?v=14";
+import { makeCertificateGIF } from "./certgif.js?v=3";
 import { CONFIG as HELL } from "../../hell-portal/config.js?v=5";
 import { hellSVG } from "../../hell-portal/render.js?v=1";
 
@@ -396,6 +396,7 @@ $("collageGif").onclick = async () => {
   $("collageGif").disabled = true;
   const bar = $("gifProgress"), fill = bar.querySelector("i"), label = bar.querySelector("span");
   bar.hidden = false;
+  $("collageMaker").classList.add("gif-busy"); // the picker's moving thumbnails pause while the GIF is made (memory)
   const many = collagePicks().filter(isAnimated).length > 6;
   const show = (p) => { fill.style.width = `${Math.round(p * 100)}%`; label.textContent = `Making your GIF… ${Math.round(p * 100)}%${many ? " · lots of moving Zombies can take a minute or two" : ""}`; };
   show(0);
@@ -408,5 +409,6 @@ $("collageGif").onclick = async () => {
     label.textContent = "Couldn't make the GIF. Try fewer Zombies.";
   }
   gifBusy = false;
+  $("collageMaker").classList.remove("gif-busy");
   $("collageGif").disabled = false;
 };
