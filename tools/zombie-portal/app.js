@@ -15,7 +15,7 @@ import { CONFIG } from "./config.js?v=11";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
 import { renderSVG, hexToBytes, EFFECTS, packMix, validMix } from "./glitch.js?v=11";
-import { initHub, onTokens, openCert, setWhoName, fillOffchainArt, HELL_OFFSET } from "./hub/hub.js?v=4";
+import { initHub, onTokens, openCert, setWhoName, fillOffchainArt, HELL_OFFSET } from "./hub/hub.js?v=9";
 
 // ------------------------------------------------------------------ chain
 const zombiesAbi = parseAbi([
@@ -406,7 +406,7 @@ async function loadTokens() {
   updateBatchBar();
   updateReopenCard();
   // portaled / already-onchain thumbnails come from the contracts
-  for (const t of S.tokens.filter((t) => t.kind === "portaled")) fillPortaled(t.id);
+  fillPortaled(S.tokens.filter((t) => t.kind === "portaled").map((t) => t.id));
   // offchain Zombies and Zombies In Hell: art drawn here (from the Portal's data / the Hell renderer)
   fillOffchainArt(S.tokens.filter((t) => t.kind === "eligible" || t.kind === "hell").map((t) => t.id));
   fillFromMetadata(S.tokens.filter((t) => t.kind === "onchain").map((t) => t.id));
@@ -554,27 +554,54 @@ function startPromo() {
 }
 function stopPromo() { clearInterval(promoTimer); promoTimer = 0; }
 
+// Base's public RPC refuses bursts (HTTP 429 after ~25 calls at once), so card pictures are read a few at a time
+// and retried with a growing pause. Big wallets (90+ Zombies) used to end up with blank cards, worst on phones.
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function retry(fn, tries = 5) {
+  for (let i = 0; ; i++) {
+    try { return await fn(); } catch (e) { if (i >= tries - 1) throw e; await pause(800 * 2 ** i + Math.random() * 400); }
+  }
+}
+/** Run work(item) over items with at most n running at once. */
+async function pool(items, n, work) {
+  const queue = items.slice();
+  await Promise.all(Array.from({ length: Math.min(n, queue.length) }, async () => {
+    while (queue.length) await work(queue.shift());
+  }));
+}
+const chunks = (a, n) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+
 /** Images for Zombies already onchain (#1118+): read each token's own metadata (offchain JSON or onchain via w3link). */
 async function fillFromMetadata(ids) {
-  await Promise.all(ids.map(async (id) => {
+  await pool(ids, 3, async (id) => {
     try {
-      const uri = await pub.readContract({ address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "tokenURI", args: [BigInt(id)] });
+      const uri = await retry(() => pub.readContract({ address: CONFIG.ZOMBIES, abi: zombiesAbi, functionName: "tokenURI", args: [BigInt(id)] }));
       const meta = await (await fetch(uri)).json();
       const img = document.querySelector(`.ztile[data-id="${id}"] img`);
       if (img && typeof meta.image === "string" && /^(https:|data:image\/)/.test(meta.image)) img.src = meta.image;
       const nm = document.querySelector(`.ztile[data-id="${id}"] .zname`);
       if (nm && typeof meta.name === "string" && meta.name) nm.textContent = meta.name;
     } catch (e) { console.warn("metadata", id, e); }
-  }));
+  });
 }
 
-async function fillPortaled(id) {
-  if (!CONFIG.RENDERER) return;
-  try {
-    const [t, art] = await pub.readContract({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "tokenInfo", args: [BigInt(id)] });
-    const img = document.querySelector(`.ztile[data-id="${id}"] img`);
-    if (img) img.src = svgUrl(renderSVG(hexToBytes(art), t.mix, t.seed, t.animate, t.speed || 4));
-  } catch (e) { console.warn("tokenInfo", id, e); }
+/** Portal Zombies' pictures, drawn from the renderer's tokenInfo: 8 per multicall, 2 multicalls at a time. */
+async function fillPortaled(ids) {
+  if (!CONFIG.RENDERER || !ids.length) return;
+  await pool(chunks(ids, 8), 2, async (group) => {
+    try {
+      const res = await retry(() => pub.multicall({
+        contracts: group.map((id) => ({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "tokenInfo", args: [BigInt(id)] })),
+        allowFailure: true,
+      }));
+      res.forEach((r, i) => {
+        if (r.status !== "success") { console.warn("tokenInfo", group[i], r.error); return; }
+        const [t, art] = r.result;
+        const img = document.querySelector(`.ztile[data-id="${group[i]}"] img`);
+        if (img) img.src = svgUrl(renderSVG(hexToBytes(art), t.mix, t.seed, t.animate, t.speed || 4));
+      });
+    } catch (e) { console.warn("tokenInfo", group, e); }
+  });
 }
 
 // ------------------------------------------------------------------ lab

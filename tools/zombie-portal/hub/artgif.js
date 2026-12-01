@@ -7,7 +7,7 @@ import { createPublicClient, http, parseAbi } from "../../../assets/vendor/viem-
 import { CONFIG } from "../config.js?v=11";
 import { renderSVG, hexToBytes } from "../glitch.js?v=11";
 import { encodeGIF } from "./gif.js?v=3";
-import { timing, frozenAt } from "./collage.js?v=9"; // v=9: the first version that exports these
+import { timing, frozenAt } from "./collage.js?v=13"; // v=9: the first version that exports these
 
 const SIZE = 390;
 const pub = createPublicClient({ transport: http(CONFIG.rpc, { timeout: 60_000, retryCount: 5 }) });

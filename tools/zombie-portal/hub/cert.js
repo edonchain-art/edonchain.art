@@ -72,17 +72,25 @@ function fitName(name) {
 }
 
 /** The art as a 64×64 canvas at 1:1. 65×65 Zombies lose one row and one column, whichever edges are emptiest. */
-export async function art64(z, { fresh = false } = {}) {
+// Phones (iPhones above all) crash a page that keeps too many images or canvases alive, so the big SVG image is
+// dropped as soon as it's drawn, the scratch canvas is emptied, and only the small 64×64 result is kept per Zombie.
+const art64Done = new WeakMap();
+export function art64(z, { fresh = false } = {}) {
+  if (fresh) return makeArt64(z);
+  if (!art64Done.has(z)) art64Done.set(z, makeArt64(z));
+  return art64Done.get(z);
+}
+async function makeArt64(z) {
   if (!z.svg && !z.image) return null;
   let img;
   const src = z.svg ? svgUrl(z.svg) : z.image;
-  try { img = fresh ? await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }) : await loadImg(src); } catch (e) { console.warn("art", e); return null; }
+  try { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); } catch (e) { console.warn("art", e); return null; }
   const n = Number(/viewBox="0 0 (\d+)/.exec(z.svg || "")?.[1]) || 0;
   const out = document.createElement("canvas");
   out.width = out.height = 64;
   const o = out.getContext("2d", { willReadFrequently: true }); // kept in CPU memory: GIF frames copy these a lot
   o.imageSmoothingEnabled = false;
-  if (n !== 64 && n !== 65) { o.drawImage(img, 0, 0, 64, 64); return out; } // not a known pixel grid: fit it
+  if (n !== 64 && n !== 65) { o.drawImage(img, 0, 0, 64, 64); img.src = ""; return out; } // not a known pixel grid: fit it
   const c = document.createElement("canvas");
   c.width = c.height = n;
   const a = c.getContext("2d", { willReadFrequently: true });
@@ -103,6 +111,8 @@ export async function art64(z, { fresh = false } = {}) {
     sx = busy(n - 1, 0, 0, 1) <= busy(0, 0, 0, 1) ? 0 : 1; // drop the right column unless the left one is emptier
   }
   o.drawImage(c, sx, sy, 64, 64, 0, 0, 64, 64);
+  c.width = c.height = 0;
+  img.src = "";
   return out;
 }
 

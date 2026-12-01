@@ -1,7 +1,7 @@
 // Collage for X: the picked Zombies in a grid, every Zombie at a whole-number scale of its 64×64 art so each pixel
 // stays a crisp square, on a dark sheet with a footer in the certificate's pixel font. As a PNG, or as a GIF when
 // some of the picked Zombies are animated.
-import { art64, drawText, textWidth } from "./cert.js?v=10";
+import { art64, drawText, textWidth } from "./cert.js?v=11";
 import { encodeGIF } from "./gif.js?v=3";
 
 export const SHAPES = {
@@ -70,7 +70,9 @@ export const isAnimated = (z) => /animation:/.test(z.svg || "");
 /** picks: zombies in order. holder: name shown in the footer. */
 export async function drawCollage(canvas, picks, { shape = "wide", holder = "", isCurrent = () => true } = {}) {
   const { w: W, h: H } = SHAPES[shape];
-  const arts = (await Promise.all(picks.map((z) => art64(z)))).filter(Boolean);
+  const arts = [];
+  for (let i = 0; i < picks.length; i += 4) arts.push(...(await Promise.all(picks.slice(i, i + 4).map((z) => art64(z))))); // 4 at a time
+  arts.splice(0, arts.length, ...arts.filter(Boolean));
   if (!isCurrent()) return;
   const { spots, sheet } = plan(arts.length, W, H, holder);
   canvas.width = W; canvas.height = H;
@@ -85,6 +87,50 @@ const ANIM = /animation:([\w-]+) (\d+)ms ([\w-]+(?:\(\d+\))?)(?: (-?\d+)ms)? inf
 
 /** The same SVG frozen at time t (ms): every animation paused at that moment. */
 export const frozenAt = (svg, t) => svg.replace(ANIM, (m, name, per, fn, delay) => `animation:${name} ${per}ms ${fn} ${(Number(delay) || 0) - t}ms infinite paused`);
+
+// Frame-by-frame art (glitch.js animatedSVG) holds every frame as a hidden <g> that its own animation shows for a
+// moment. Decoding all of them for each GIF frame made big collages take many minutes, so at time t the frames that
+// are hidden are dropped and the one showing is kept as a plain <g>. Same picture, a fraction of the work, and
+// moments that look the same give the same SVG text, so they're decoded only once.
+const FRAME_G = /<g style="visibility:hidden;animation:f(\d+) (\d+)ms step-end (-?\d+)ms infinite">(.*?)<\/g>/g;
+function onlyShowing(svg, t) {
+  return svg.replace(FRAME_G, (m, d, T, start, body) => {
+    d = Number(d); T = Number(T); start = Number(start);
+    if (t < start) return ""; // not started yet: hidden
+    const end = (Math.floor((d * 10000) / T) * T) / 10000; // the keyframe's visible span, as glitch.js rounds it
+    return (t - start) % T < end ? `<g>${body}</g>` : "";
+  });
+}
+// Every animation here jumps between keyframes (steps(1) / step-end), so what shows at time t only depends on which
+// keyframe span each one is in. Pausing each at the middle of its span, not at t itself, makes moments that look the
+// same produce the same SVG text, so a Zombie whose glitches sit idle most of the loop is decoded a handful of times.
+const KEYFRAMES = /@keyframes ([\w-]+)\{((?:[^{}]*\{[^{}]*\})*)\}/g;
+function stopsOf(svg) {
+  const stops = new Map();
+  for (const m of svg.matchAll(KEYFRAMES)) {
+    const at = [...m[2].matchAll(/(\d+(?:\.\d+)?)%/g)].map((x) => Number(x[1]));
+    stops.set(m[1], [...new Set([0, ...at, 100])].sort((a, b) => a - b));
+  }
+  return stops;
+}
+const stopCache = new Map();
+function canonical(svg, t) {
+  if (!stopCache.has(svg)) { if (stopCache.size > 200) stopCache.clear(); stopCache.set(svg, stopsOf(svg)); }
+  const stops = stopCache.get(svg);
+  return svg.replace(ANIM, (m, name, per, fn, delay) => {
+    per = Number(per);
+    const ran = t - (Number(delay) || 0); // how far into the animation (before its start: not running yet)
+    const st = stops.get(name);
+    if (ran < 0 || !st || !/^(steps\(1\)|step-end)$/.test(fn)) return `animation:${name} ${per}ms ${fn} ${-ran}ms infinite paused`;
+    const pct = ((ran % per) / per) * 100;
+    let i = 0;
+    while (i < st.length - 2 && pct >= st[i + 1]) i++;
+    const mid = ((st[i] + st[i + 1]) / 2) * per / 100;
+    return `animation:${name} ${per}ms ${fn} ${-Math.round(mid * 1000) / 1000}ms infinite paused`;
+  });
+}
+/** The SVG at time t, ready to draw: hidden frames dropped, everything else paused at that moment. */
+export const frameAt = (svg, t) => canonical(onlyShowing(svg, t), t);
 
 /**
  * GIF timing. The step follows the animated art's own frame times (some switch every 30 ms) so no frame is skipped;
@@ -148,25 +194,52 @@ export async function animateGIF(ctx, W, H, moving, onProgress = () => {}) {
     for (const m of z.svg.matchAll(ANIM)) { l = (l * Number(m[2])) / gcd(l, Number(m[2])); if (l > count * step) return 0; }
     return l;
   });
-  const cache = moving.map(() => new Map());
+  // Each frame of each moving Zombie is kept as plain 64×64 pixels (16 KB), not as a canvas: phones only allow a page
+  // a limited number of canvases, and a big GIF collage needs thousands of these tiles.
+  const cache = moving.map(() => new Map()); // per Zombie: time → pixels
+  const seen = moving.map(() => new Map()); // per Zombie: SVG text → pixels (moments that look the same)
   const tiles = new Array(count);
-  const BATCH = 12; // frames rendered at the same time
+  const toPixels = (c) => { if (!c) return null; const d = c.getContext("2d").getImageData(0, 0, 64, 64); c.width = c.height = 0; return d; };
+  const BATCH = Math.max(1, Math.min(12, Math.floor(16 / Math.max(1, moving.length)))); // ~16 SVGs decoding at once at most
   for (let f0 = 0; f0 < count; f0 += BATCH) {
     const batch = [];
     for (let f = f0; f < Math.min(count, f0 + BATCH); f++) {
       batch.push(Promise.all(moving.map(({ z }, j) => {
         const t = own[j] ? (f * step) % own[j] : f * step;
-        if (!cache[j].has(t)) cache[j].set(t, art64({ svg: frozenAt(z.svg, t) }, { fresh: true }));
+        if (!cache[j].has(t)) {
+          const svg = frameAt(z.svg, t);
+          if (!seen[j].has(svg)) seen[j].set(svg, art64({ svg }, { fresh: true }).then(toPixels));
+          cache[j].set(t, seen[j].get(svg));
+        }
         return cache[j].get(t);
       })).then((a) => { tiles[f] = a; }));
     }
     await Promise.all(batch);
     onProgress((Math.min(count, f0 + BATCH) / count) * 0.5);
   }
+  // Frames are built in two reused buffers (the encoder only compares each frame with the one before), writing each
+  // moving Zombie's pixels straight in at its scale. A fresh full-size copy per frame used to pile up to 600 MB.
+  const bufs = [new Uint8ClampedArray(base.data), new Uint8ClampedArray(base.data)];
+  let calls = 0;
+  const put = (buf, src, m) => { // src: 64×64 pixels (or null: what's on the sheet), drawn as an m.t square at (m.x, m.y)
+    for (let dy = 0; dy < m.t; dy++) {
+      const y = m.y + dy;
+      if (y < 0 || y >= H) continue;
+      const sy = Math.floor((dy * 64) / m.t);
+      for (let dx = 0; dx < m.t; dx++) {
+        const x = m.x + dx;
+        if (x < 0 || x >= W) continue;
+        const o = (y * W + x) * 4;
+        if (!src) { buf[o] = base.data[o]; buf[o + 1] = base.data[o + 1]; buf[o + 2] = base.data[o + 2]; buf[o + 3] = 255; continue; }
+        const i = (sy * 64 + Math.floor((dx * 64) / m.t)) * 4;
+        buf[o] = src.data[i]; buf[o + 1] = src.data[i + 1]; buf[o + 2] = src.data[i + 2]; buf[o + 3] = 255;
+      }
+    }
+  };
   const frame = (f) => {
-    ctx.putImageData(base, 0, 0);
-    tiles[f].forEach((a, j) => { if (a) { const m = moving[j]; ctx.drawImage(a, m.x, m.y, m.t, m.t); } });
-    return { data: ctx.getImageData(0, 0, W, H).data, delay: step };
+    const buf = bufs[calls++ % 2];
+    tiles[f].forEach((a, j) => put(buf, a, moving[j]));
+    return { data: buf, delay: step };
   };
   const regions = moving.map((m) => ({ x: m.x, y: m.y, w: m.t, h: m.t }));
   const bytes = await encodeGIF(W, H, count, frame, { regions, onProgress: (p) => onProgress(0.5 + p * 0.5) });

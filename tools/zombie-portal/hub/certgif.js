@@ -1,6 +1,6 @@
 // Certificate of Death as a GIF, for Zombies that move: the certificate stays still and only the portrait plays.
-import { drawCertificate, PORTRAIT, CERT_SCALE } from "./cert.js?v=10";
-import { animateGIF } from "./collage.js?v=8";
+import { drawCertificate, PORTRAIT, CERT_SCALE } from "./cert.js?v=11";
+import { animateGIF } from "./collage.js?v=13";
 
 export async function makeCertificateGIF(z, onProgress = () => {}) {
   const sheet = document.createElement("canvas");

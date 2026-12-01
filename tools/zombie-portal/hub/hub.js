@@ -4,9 +4,9 @@
 import { createPublicClient, http, parseAbi, getAddress, isAddress, namehash, mainnet, base } from "../../../assets/vendor/viem-2.21.54.js";
 import { CONFIG } from "../config.js?v=11";
 import { renderSVG, hexToBytes } from "../glitch.js?v=11";
-import { drawCertificate } from "./cert.js?v=10";
-import { drawCollage, makeCollageGIF, isAnimated, animateGIF, SHAPES } from "./collage.js?v=8";
-import { makeCertificateGIF } from "./certgif.js?v=1";
+import { drawCertificate } from "./cert.js?v=11";
+import { drawCollage, makeCollageGIF, isAnimated, animateGIF, SHAPES } from "./collage.js?v=13";
+import { makeCertificateGIF } from "./certgif.js?v=2";
 import { CONFIG as HELL } from "../../hell-portal/config.js?v=5";
 import { hellSVG } from "../../hell-portal/render.js?v=1";
 
@@ -325,14 +325,18 @@ async function loadForMaker() {
   let done = ids.filter((id) => loaded.has(id)).length;
   const note = () => { $("pickCount").textContent = done < ids.length ? `Loading ${done} / ${ids.length}…` : H.collage.length ? `${H.collage.length} picked` : ""; };
   note();
-  await Promise.all(ids.filter((id) => !loaded.has(id)).map(async (id) => {
-    try { loaded.set(id, await zombie(id)); } catch (e) { console.warn("zombie", id, e); }
+  const queue = ids.filter((id) => !loaded.has(id));
+  const one = async (id) => {
+    for (let i = 0; i < 4 && !loaded.has(id); i++) { // a few at a time, retried: Base's public RPC refuses bursts
+      try { loaded.set(id, await zombie(id)); } catch (e) { console.warn("zombie", id, e); await new Promise((r) => setTimeout(r, 1000 * 2 ** i)); }
+    }
     done++;
     if (H.ids !== ids && H.ids.join() !== ids.join()) return;
     const el = $("pickGrid").querySelector(`.pk[data-id="${id}"]`);
     if (el && loaded.has(id)) el.outerHTML = pickHTML(id);
     note();
-  }));
+  };
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await one(queue.shift()); }));
 }
 // the page behind is hidden while the maker is open: its animated Zombies would keep the browser busy repainting
 let makerScroll = 0;
