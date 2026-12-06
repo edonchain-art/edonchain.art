@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Undead Punks · Fully Onchain</title>
+<meta name="description" content="Transition fully onchain by burning and claiming the equivalent Undead Punk. All 1,666 Undead Punks: white is waiting, blue is claimed fully onchain.">
+<meta property="og:title" content="The Undead Punks · Fully Onchain">
+<meta property="og:url" content="https://edonchain.art/tools/undead-punks/">
+<meta property="og:description" content="Burn your Undead Punk and claim it back fully onchain, with a Cause Of Death.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+<div id="simBar" class="sim-bar" hidden></div>
+
+<header class="top">
+  <a class="home" href="../">&larr; edonchain.art tools</a>
+  <div class="top-right"><button id="connect" class="connect">Connect Wallet</button></div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>The Undead Punks</h1>
+    <p class="phrase">Transition fully onchain by burning and claiming the equivalent Undead Punk.</p>
+    <div class="progress">
+      <div class="bar"><span id="bar"></span></div>
+      <div class="count" id="count">Loading…</div>
+    </div>
+  </section>
+
+  <section class="yours" id="yours" hidden>
+    <div class="ysticky">
+    <div class="yours-head">
+      <div>
+        <h2>Your Undead Punks</h2>
+        <p class="muted" id="yoursSub"></p>
+      </div>
+      <div class="yours-actions">
+        <button class="btn" id="claimAll" disabled>Transition all</button>
+      </div>
+    </div>
+    <label class="ack" id="ackRow"><input type="checkbox" id="ack">
+      <span>I understand each punk I transition is <b>burned</b> and claimed back in the same collection as token
+        1,000,000 + its number, fully onchain, with a random <b>Cause Of Death</b>. This can't be undone.</span></label>
+    <div class="note" id="out"></div>
+    </div>
+    <div class="ystrip" id="yoursBody"></div>
+  </section>
+
+  <section class="collage-wrap">
+    <div class="tools">
+      <form id="searchForm" class="search" autocomplete="off">
+        <input id="search" placeholder="Search a number (e.g. 420) or a trait (e.g. Zombie, Female, Hoodie)" spellcheck="false">
+      </form>
+      <div class="filters" role="group" aria-label="Show">
+        <button class="chip on" data-f="all">All</button>
+        <button class="chip" data-f="claimed">Claimed</button>
+        <button class="chip" data-f="waiting">Not claimed</button>
+      </div>
+      <div class="legend"><span class="sw white"></span>Not claimed <span class="sw blue"></span>Claimed fully onchain</div>
+    </div>
+    <p class="muted small" id="searchNote"></p>
+    <div class="collage" id="collage" aria-label="All 1,666 Undead Punks"></div>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>Connect</b> the wallet that holds your Undead Punks. Only your punks show up to transition.</li>
+      <li><b>Burn and claim.</b> The portal burns Undead Punk #N and mints the same punk back in the same collection as
+        token #1,000,000 + N, with its art and traits stored fully onchain on Base.</li>
+      <li><b>Cause Of Death.</b> Every punk that goes fully onchain gets a new trait, picked at random when it's claimed.</li>
+      <li><b>One by one or all at once.</b> One approval, then one transaction for up to 12 punks. Free, just Base gas.</li>
+      <li><b>Watch the wall turn blue.</b> Every claimed punk turns from white to blue here, for everyone to see.</li>
+    </ol>
+    <p class="muted small" id="contracts"></p>
+  </section>
+</main>
+
+<dialog id="modal">
+  <button class="close" id="mClose" aria-label="Close">&times;</button>
+  <div class="m-body">
+    <div class="m-art"><img id="mImg" alt=""><div class="m-state" id="mState"></div></div>
+    <div class="m-info">
+      <h3 id="mName"></h3>
+      <div class="m-row"><span>Token</span><b id="mToken"></b></div>
+      <div class="m-row"><span>Owner</span><b id="mOwner">…</b></div>
+      <div class="m-row cod" id="mCauseRow" hidden><span>Cause Of Death</span><b id="mCause"></b></div>
+      <ul class="m-traits" id="mTraits"></ul>
+      <label class="ack m-ack" id="mAckRow" hidden><input type="checkbox" id="mAck">
+        <span>I understand this punk is <b>burned</b> and claimed back in the same collection as token 1,000,000 + its number,
+          fully onchain, with a random <b>Cause Of Death</b>. This can't be undone.</span></label>
+      <div class="m-actions">
+        <a class="btn ghost" id="mOS" target="_blank" rel="noopener">View on OpenSea ↗</a>
+        <button class="btn" id="mClaim" hidden>Transition this punk</button>
+      </div>
+      <div class="note" id="mOut"></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="reveal">
+  <h3>Fully onchain</h3>
+  <div class="reveal-list" id="revealList"></div>
+  <button class="btn" id="revealClose">Done</button>
+</dialog>
+
+<script type="module" src="app.js?v=10"></script>
+</body>
+</html>

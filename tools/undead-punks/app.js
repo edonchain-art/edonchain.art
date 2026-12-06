@@ -1,0 +1,466 @@
+import {
+  createPublicClient,
+  createWalletClient,
+  custom,
+  http,
+  parseAbi,
+  parseEther,
+  encodeFunctionData,
+  getAddress,
+  isAddress,
+} from "../../assets/vendor/viem-2.21.54.js";
+import { CONFIG } from "./config.js?v=2";
+import { createWallet, walletErrorText } from "../../assets/wallet.js";
+import { displayName } from "../../assets/names.js?v=2";
+import { punkSVG, svgUrl, decodeTraits } from "./render.js?v=2";
+
+// ------------------------------------------------------------------ chain
+const undeadAbi = parseAbi([
+  "function ownerOf(uint256) view returns (address)",
+  "function balanceOf(address) view returns (uint256)",
+  "function tokenOfOwnerByIndex(address owner, uint256 index) view returns (uint256)",
+  "function isApprovedForAll(address owner, address operator) view returns (bool)",
+  "function setApprovalForAll(address operator, bool approved)",
+]);
+const portalAbi = parseAbi([
+  "function owner() view returns (address)",
+  "function paused() view returns (bool)",
+  "function migratedCount() view returns (uint256)",
+  "function merkleRoot() view returns (bytes32)",
+  "function claimedMap() view returns (uint256[7])",
+  "function migrate(uint256 id, bytes art, bytes traits, bytes32[] proof)",
+  "function migrateBatch((uint256 id, bytes art, bytes traits, bytes32[] proof)[] items)",
+  "error NotOwner()", "error Paused()", "error BadId()", "error NotHolder()", "error BadProof()", "error Reentrant()",
+  "error EmptyBatch()", "error Locked()", "error ZeroAddress()",
+]);
+const rendererAbi = parseAbi(["function causeOf(uint256 tokenId) view returns (string)"]);
+
+const chain = {
+  id: CONFIG.chainId,
+  name: CONFIG.chainName,
+  nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+  rpcUrls: { default: { http: [CONFIG.rpc] } },
+  blockExplorers: { default: { name: "Basescan", url: CONFIG.explorer } },
+  contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
+};
+const pub = createPublicClient({ chain, transport: http(CONFIG.rpc, { timeout: 60_000 }) });
+const $ = (id) => document.getElementById(id);
+const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const GROUP_MAX = 12;
+// Base caps a transaction at 16.7M gas and wallets add 20-50% on top of their estimate, so each transaction is kept
+// near 8M. Measured on a fork: a punk costs about 600k gas + 420 per byte of art (median 0.89M, largest 1.37M).
+const GROUP_GAS = 8_000_000;
+const gasOf = (d) => 600_000 + 420 * ((d.art.length - 2) / 2);
+const newIdOf = (id) => CONFIG.OFFSET + id;
+
+// ------------------------------------------------------------------ data
+let INDEX = []; // [id, frames, ["Type: Human", ...]]
+const dataCache = new Map();
+const dataOf = (id) => {
+  if (!dataCache.has(id)) dataCache.set(id, fetch(`data/${id}.json`).then((r) => r.json()));
+  return dataCache.get(id);
+};
+
+// ------------------------------------------------------------------ state
+const S = { account: null, owner: null, open: false, paused: false, claimed: new Set(), mine: [], minBlock: 0n, busy: false, filter: "all", modalId: null };
+
+const wallet = createWallet({
+  chain: { id: CONFIG.chainId, name: CONFIG.chainName, rpc: CONFIG.rpc, explorer: CONFIG.explorer },
+  onChange: (addr) => setAccount(addr),
+});
+
+async function setAccount(addr) {
+  S.account = addr ? getAddress(addr) : null;
+  const btn = $("connect");
+  btn.textContent = S.account ? short(S.account) : CONFIG.sim ? "Simulation" : "Connect Wallet";
+  btn.classList.toggle("connected", !!S.account);
+  if (S.account) {
+    const mine = S.account;
+    displayName(mine).then((n) => { if (n && S.account === mine) btn.textContent = n; });
+  }
+  $("out").textContent = "";
+  await loadMine();
+}
+
+// ------------------------------------------------------------------ transactions
+async function send({ to, data }) {
+  if (!S.account) throw new Error("Connect a wallet first.");
+  if (CONFIG.sim) {
+    await pub.request({ method: "anvil_impersonateAccount", params: [S.account] });
+    return pub.request({ method: "eth_sendTransaction", params: [{ from: S.account, to, data }] });
+  }
+  await wallet.ensureChain();
+  const wc = createWalletClient({ chain, transport: custom(wallet.provider) });
+  return wc.sendTransaction({ account: S.account, to, data });
+}
+
+async function sendAndWait(args, out, label) {
+  await pub.call({ account: S.account, to: args.to, data: args.data }); // a revert shows a readable reason first
+  out.className = "note";
+  out.textContent = `${label}: confirm in your wallet…`;
+  const hash = await send(args);
+  out.textContent = `${label}: waiting for Base… ${short(hash)}`;
+  const rc = await pub.waitForTransactionReceipt({ hash });
+  if (rc.blockNumber > S.minBlock) S.minBlock = rc.blockNumber; // later reads must include this transaction
+  if (rc.status !== "success") throw new Error(`${label} failed onchain (${short(hash)}).`);
+  return rc;
+}
+
+function errText(e) {
+  const name = e?.cause?.data?.errorName || e?.data?.errorName || e?.cause?.cause?.data?.errorName;
+  const map = {
+    Paused: "The portal is paused right now. Nothing happened to your punk.",
+    NotHolder: "This wallet doesn't hold that Undead Punk anymore.",
+    BadProof: "The art or traits don't match the onchain fingerprint. Reload the page and try again.",
+    BadId: "That Undead Punk can't be transitioned.",
+  };
+  if (name && map[name]) return map[name];
+  const msg = String(e?.shortMessage || e?.message || e);
+  if (/ERC721InsufficientApproval|0x177e802f/i.test(msg)) return "Approve the portal first.";
+  if (/ONLY_OWNER_OR_MANAGER/.test(msg)) return "The portal isn't connected right now. Nothing happened to your punk.";
+  return walletErrorText(e);
+}
+
+/** Burn and claim these ids: one approval if needed, then one transaction per group of up to 12. */
+async function claim(ids, out) {
+  if (S.busy || !ids.length) return;
+  if (!$("ack").checked) {
+    out.className = "note bad";
+    out.textContent = "Tick the box above first: each punk is burned and claimed back fully onchain.";
+    const row = $("ackRow");
+    row.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash");
+    return;
+  }
+  S.busy = true;
+  updateMine();
+  const done = [];
+  try {
+    const approved = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "isApprovedForAll", args: [S.account, CONFIG.PORTAL] });
+    if (!approved) {
+      await sendAndWait({ to: CONFIG.UNDEAD, data: encodeFunctionData({ abi: undeadAbi, functionName: "setApprovalForAll", args: [CONFIG.PORTAL, true] }) }, out, "Approve the portal");
+      // Wallets check the next transaction on their own node, which can be a few seconds behind: wait until it shows.
+      out.textContent = "Approved. Getting the transition ready…";
+      for (let i = 0; i < 30; i++) {
+        const ok = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "isApprovedForAll", args: [S.account, CONFIG.PORTAL] }).catch(() => false);
+        if (ok && i >= 2) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+    const groups = [];
+    let cur = [], gas = 0;
+    for (const id of ids) {
+      const g = gasOf(await dataOf(id));
+      if (cur.length && (cur.length >= GROUP_MAX || gas + g > GROUP_GAS)) { groups.push(cur); cur = []; gas = 0; }
+      cur.push(id); gas += g;
+    }
+    if (cur.length) groups.push(cur);
+    for (let g = 0; g < groups.length; g++) {
+      const items = await Promise.all(groups[g].map(async (id) => {
+        const d = await dataOf(id);
+        return { id: BigInt(id), art: d.art, traits: d.traits, proof: d.proof };
+      }));
+      const data = items.length === 1
+        ? encodeFunctionData({ abi: portalAbi, functionName: "migrate", args: [items[0].id, items[0].art, items[0].traits, items[0].proof] })
+        : encodeFunctionData({ abi: portalAbi, functionName: "migrateBatch", args: [items] });
+      const label = groups.length > 1 ? `Transition ${g + 1} of ${groups.length} (${items.length} punks)` : `Transition ${items.length > 1 ? items.length + " punks" : "Undead Punk #" + items[0].id}`;
+      await sendAndWait({ to: CONFIG.PORTAL, data }, out, label);
+      done.push(...groups[g]);
+      refreshClaimed(groups[g]).catch(() => {}); // the wall turns blue as each transaction lands
+    }
+    out.className = "note good";
+    out.textContent = `${done.length > 1 ? done.length + " Undead Punks are" : "Undead Punk #" + done[0] + " is"} now fully onchain.`;
+  } catch (e) {
+    console.error(e);
+    out.className = "note bad";
+    out.textContent = (done.length ? `${done.length} went through. ` : "") + errText(e);
+  } finally {
+    S.busy = false;
+    await refreshClaimed();
+    await loadMine();
+    if (done.length) reveal(done);
+  }
+}
+
+// ------------------------------------------------------------------ claimed status
+async function refreshClaimed(fresh = []) {
+  if (!CONFIG.PORTAL) {
+    S.claimed = new Set();
+  } else {
+    const c = (functionName) => ({ address: CONFIG.PORTAL, abi: portalAbi, functionName });
+    const [map, paused, owner, root] = await pub.multicall({ contracts: [c("claimedMap"), c("paused"), c("owner"), c("merkleRoot")], allowFailure: false });
+    S.paused = paused;
+    S.owner = getAddress(owner);
+    if (root.toLowerCase() !== CONFIG.ROOT.toLowerCase()) console.warn("The page's data doesn't match the portal's Merkle root.");
+    S.claimed = new Set();
+    map.forEach((word, w) => {
+      for (let b = 0; b < 256; b++) if ((word >> BigInt(b)) & 1n) S.claimed.add(w * 256 + b);
+    });
+  }
+  S.open = !!CONFIG.PORTAL && !S.paused;
+  document.querySelectorAll("#collage .p").forEach((el) => el.classList.toggle("on", S.claimed.has(Number(el.dataset.id))));
+  fresh.forEach((id) => {
+    const el = document.querySelector(`#collage .p[data-id="${id}"]`);
+    if (el) { el.classList.remove("just"); void el.offsetWidth; el.classList.add("just"); }
+  });
+  const n = S.claimed.size;
+  $("bar").style.width = `${(n / CONFIG.TOTAL) * 100}%`;
+  $("count").innerHTML = !CONFIG.PORTAL
+    ? `<b>0</b> of ${fmt(CONFIG.TOTAL)} claimed fully onchain · portal opening soon`
+    : `<b>${fmt(n)}</b> of ${fmt(CONFIG.TOTAL)} claimed fully onchain${S.paused ? " · portal paused" : ""}`;
+  applyFilter();
+}
+
+// ------------------------------------------------------------------ your punks
+let loadSeq = 0;
+async function loadMine() {
+  const box = $("yours");
+  if (!S.account) { box.hidden = true; S.mine = []; return; }
+  box.hidden = false;
+  $("yoursSub").textContent = "Loading your Undead Punks from Base…";
+  const who = S.account;
+  const run = ++loadSeq;
+  // Read the whole list at one block: a burn moves the wallet's last token into the burned slot, so chunks read at
+  // different blocks (the public RPC splits big multicalls) could list a punk twice or miss one. Two blocks back
+  // so every node behind the load balancer has it.
+  const latest = await pub.getBlockNumber();
+  let blockNumber = latest > 2n ? latest - 2n : latest;
+  if (blockNumber < S.minBlock) blockNumber = S.minBlock;
+  const n = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "balanceOf", args: [who], blockNumber });
+  const ids = n === 0n ? [] : await pub.multicall({
+    contracts: Array.from({ length: Number(n) }, (_, i) => ({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "tokenOfOwnerByIndex", args: [who, BigInt(i)] })),
+    allowFailure: false,
+    blockNumber,
+  });
+  if (who !== S.account || run !== loadSeq) return; // a newer load started meanwhile
+  const nums = [...new Set(ids.map(Number))];
+  const waiting = nums.filter((t) => t >= 1 && t <= CONFIG.TOTAL).sort((a, b) => a - b);
+  const onchain = nums.filter((t) => t > CONFIG.OFFSET && t <= CONFIG.OFFSET + CONFIG.TOTAL).map((t) => t - CONFIG.OFFSET).sort((a, b) => a - b);
+  let causes = [];
+  if (onchain.length && CONFIG.RENDERER) {
+    causes = await pub.multicall({
+      contracts: onchain.map((id) => ({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(newIdOf(id))] })),
+      allowFailure: true,
+    });
+  }
+  S.mine = [...waiting.map((id) => ({ id, done: false })), ...onchain.map((id, k) => ({ id, done: true, cause: causes[k]?.result }))];
+  const parts = [];
+  if (waiting.length) parts.push(`${waiting.length} waiting to go fully onchain.`);
+  if (onchain.length) parts.push(`${onchain.length} already fully onchain.`);
+  $("yoursSub").textContent = parts.length ? parts.join(" ") : "This wallet doesn't hold any Undead Punks.";
+  $("yoursBody").innerHTML = S.mine.map((t) => `
+    <div class="ycard${t.done ? " done" : ""}" data-id="${t.id}">
+      <img alt="Undead Punk #${t.id}">
+      <div>Undead Punk #${t.id}</div>
+      ${t.done ? `<div class="cod">${esc(t.cause || "Fully onchain")}</div>` : `<button class="btn" data-claim="${t.id}">Transition</button>`}
+    </div>`).join("");
+  $("yoursBody").querySelectorAll(".ycard").forEach(async (c) => {
+    const id = Number(c.dataset.id);
+    c.querySelector("img").onclick = () => openModal(id);
+    const d = await dataOf(id);
+    c.querySelector("img").src = svgUrl(punkSVG(d.art, c.classList.contains("done") ? null : "ffffff")); // white until transitioned
+  });
+  $("yoursBody").querySelectorAll("[data-claim]").forEach((b) => (b.onclick = () => claim([Number(b.dataset.claim)], $("out"))));
+  updateMine();
+}
+
+function updateMine() {
+  const waiting = S.mine.filter((t) => !t.done).map((t) => t.id);
+  const all = $("claimAll");
+  all.textContent = waiting.length > 1 ? `Transition all ${waiting.length}` : "Transition all";
+  all.disabled = S.busy || !S.open || waiting.length === 0;
+  all.onclick = () => claim(waiting, $("out"));
+  document.querySelectorAll("#yoursBody [data-claim]").forEach((b) => (b.disabled = S.busy || !S.open));
+  $("ackRow").hidden = waiting.length === 0;
+  if (!S.open && waiting.length && !S.busy) {
+    $("out").className = "note";
+    $("out").textContent = CONFIG.PORTAL ? "The portal is paused right now." : "The portal isn't open yet. Your punks will be ready to transition at launch.";
+  }
+}
+
+// ------------------------------------------------------------------ collage
+function buildCollage() {
+  const html = [];
+  for (const [id] of INDEX) {
+    const k = id - 1;
+    html.push(`<button class="p" data-id="${id}" style="--c:${k % 42};--r:${Math.floor(k / 42)}" title="Undead Punk #${id}" aria-label="Undead Punk #${id}"></button>`);
+  }
+  $("collage").innerHTML = html.join("");
+  $("collage").addEventListener("click", (e) => {
+    const p = e.target.closest(".p");
+    if (p) openModal(Number(p.dataset.id));
+  });
+}
+
+function applyFilter() {
+  const q = $("search").value.trim().toLowerCase().replace(/^#/, "");
+  const f = S.filter;
+  const box = $("collage");
+  const byNumber = /^\d+$/.test(q);
+  let hits = 0;
+  box.querySelectorAll(".p.hit").forEach((el) => el.classList.remove("hit"));
+  const filtering = (q && !byNumber) || f !== "all";
+  box.classList.toggle("filtering", filtering);
+  if (filtering) {
+    for (const [id, , attrs] of INDEX) {
+      const claimed = S.claimed.has(id);
+      const okF = f === "all" || (f === "claimed" ? claimed : !claimed);
+      const okQ = !q || byNumber || attrs.some((a) => a.toLowerCase().includes(q)) || (S.claimed.has(id) && "fully onchain".includes(q));
+      const m = okF && okQ;
+      if (m) hits++;
+      box.children[id - 1].classList.toggle("match", m);
+    }
+  }
+  const note = $("searchNote");
+  if (byNumber) {
+    const id = Number(q);
+    if (id >= 1 && id <= CONFIG.TOTAL) {
+      const el = box.children[id - 1];
+      el.classList.add("hit");
+      note.textContent = `Undead Punk #${id}: ${S.claimed.has(id) ? "claimed fully onchain" : "not claimed yet"}. Press Enter to open it.`;
+    } else note.textContent = `There are ${fmt(CONFIG.TOTAL)} Undead Punks (#1 to #${CONFIG.TOTAL}).`;
+  } else note.textContent = filtering ? `${fmt(hits)} Undead Punk${hits === 1 ? "" : "s"} match.` : "";
+}
+
+// ------------------------------------------------------------------ token view
+async function openModal(id) {
+  S.modalId = id;
+  const claimed = S.claimed.has(id);
+  const tokenId = claimed ? newIdOf(id) : id;
+  $("mName").textContent = `Undead Punk #${id}`;
+  $("mToken").textContent = claimed ? `#${fmt(tokenId)} (fully onchain)` : `#${id} (old token, not claimed yet)`;
+  $("mState").textContent = claimed ? "Fully onchain on Base" : "How it will look fully onchain";
+  $("mState").className = "m-state" + (claimed ? " on" : "");
+  $("mOS").href = CONFIG.opensea(tokenId);
+  $("mOwner").textContent = "…";
+  $("mCauseRow").hidden = true;
+  $("mOut").textContent = "";
+  $("mClaim").hidden = true;
+  $("mAckRow").hidden = true;
+  $("mImg").removeAttribute("src");
+  if (!$("modal").open) $("modal").showModal();
+
+  const d = await dataOf(id);
+  if (S.modalId !== id) return;
+  $("mImg").src = svgUrl(punkSVG(d.art));
+  const t = decodeTraits(d.traits);
+  $("mTraits").innerHTML = t.attrs.map(([k, v]) => `<li><span>${esc(k)}:</span> ${esc(v)}</li>`).join("");
+
+  try {
+    const owner = getAddress(await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(tokenId)] }));
+    if (S.modalId !== id) return;
+    const you = S.account && owner === S.account;
+    $("mOwner").innerHTML = `<a href="${CONFIG.explorer}/address/${owner}" target="_blank" rel="noopener">${you ? "You" : short(owner)}</a>`;
+    if (!you) displayName(owner).then((n) => { if (n && S.modalId === id) $("mOwner").querySelector("a").textContent = n; });
+    if (you && !claimed) {
+      $("mClaim").hidden = false;
+      $("mAckRow").hidden = false;
+      $("mAck").checked = $("ack").checked; // one acknowledgement, shared with the box above the wall
+      const ready = () => ($("mClaim").disabled = !S.open || S.busy || !$("mAck").checked);
+      $("mAck").onchange = () => { $("ack").checked = $("mAck").checked; $("ack").onchange?.(); ready(); };
+      ready();
+      $("mClaim").onclick = async () => { $("modal").close(); await claim([id], $("out")); };
+      if (!S.open) $("mOut").textContent = "The portal isn't open yet.";
+    }
+  } catch {
+    $("mOwner").textContent = "—";
+  }
+  if (claimed && CONFIG.RENDERER) {
+    try {
+      const c = await pub.readContract({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(tokenId)] });
+      if (S.modalId !== id) return;
+      $("mCause").textContent = c;
+      $("mCauseRow").hidden = false;
+    } catch {}
+  }
+}
+
+async function reveal(ids) {
+  const list = $("revealList");
+  list.innerHTML = ids.map((id) => `<figure data-id="${id}"><img alt=""><figcaption>Undead Punk #${id}<br>Cause Of Death<b>…</b></figcaption></figure>`).join("");
+  $("reveal").showModal();
+  const causes = CONFIG.RENDERER ? await pub.multicall({
+    contracts: ids.map((id) => ({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(newIdOf(id))] })),
+    allowFailure: true,
+  }) : [];
+  ids.forEach(async (id, k) => {
+    const f = list.querySelector(`figure[data-id="${id}"]`);
+    f.querySelector("b").textContent = causes[k]?.result || "—";
+    f.querySelector("img").src = svgUrl(punkSVG((await dataOf(id)).art));
+  });
+}
+
+// ------------------------------------------------------------------ simulation (localhost only)
+function setupSim() {
+  if (!CONFIG.sim) return;
+  const bar = $("simBar");
+  bar.hidden = false;
+  bar.innerHTML = `SIMULATION on a local Base fork · no real funds · act as
+    <input id="simAddr" placeholder="holder address 0x…" spellcheck="false">
+    <button id="simUse">Use</button> <button id="simRandom">Random holder</button> <button id="simBig">Biggest holder</button>`;
+  const use = async (a) => {
+    if (!isAddress(a)) return alert("Not an address");
+    await pub.request({ method: "anvil_setBalance", params: [a, "0x" + parseEther("1").toString(16)] });
+    $("simAddr").value = a;
+    await setAccount(a);
+  };
+  const ownerOf = (id) => pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(id)] });
+  $("simUse").onclick = () => use($("simAddr").value.trim());
+  $("simRandom").onclick = async () => {
+    for (let k = 0; k < 40; k++) {
+      const id = 1 + Math.floor(Math.random() * CONFIG.TOTAL);
+      if (S.claimed.has(id)) continue;
+      try { return use(await ownerOf(id)); } catch {}
+    }
+  };
+  $("simBig").onclick = async () => {
+    const owners = await pub.multicall({ contracts: Array.from({ length: 300 }, (_, i) => ({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(i + 1)] })), allowFailure: true });
+    const count = new Map();
+    owners.forEach((o) => o.result && count.set(o.result, (count.get(o.result) || 0) + 1));
+    use([...count.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+  };
+}
+
+// ------------------------------------------------------------------ boot
+$("connect").addEventListener("click", (e) => {
+  if (CONFIG.sim) return $("simAddr")?.focus();
+  wallet.open(e.currentTarget);
+});
+$("mClose").onclick = () => $("modal").close();
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").close(); });
+$("revealClose").onclick = () => $("reveal").close();
+$("search").addEventListener("input", applyFilter);
+$("searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("search").value.trim().replace(/^#/, "");
+  if (/^\d+$/.test(q) && +q >= 1 && +q <= CONFIG.TOTAL) {
+    $("collage").children[+q - 1].scrollIntoView({ behavior: "smooth", block: "center" });
+    openModal(+q);
+  }
+});
+document.querySelectorAll(".filters .chip").forEach((b) => (b.onclick = () => {
+  S.filter = b.dataset.f;
+  document.querySelectorAll(".filters .chip").forEach((c) => c.classList.toggle("on", c === b));
+  applyFilter();
+}));
+$("ack").onchange = () => { if ($("out").classList.contains("bad")) $("out").textContent = ""; };
+if (matchMedia("(max-width: 700px)").matches) $("search").placeholder = "Search # or trait (e.g. 420, Zombie)";
+setupSim();
+$("connect").textContent = CONFIG.sim ? "Simulation" : "Connect Wallet";
+const link = (a) => `<a href="${CONFIG.explorer}/address/${a}" target="_blank" rel="noopener">${short(a)}</a>`;
+$("contracts").innerHTML = `The Undead Punks ${link(CONFIG.UNDEAD)}` +
+  (CONFIG.PORTAL ? ` · Portal ${link(CONFIG.PORTAL)} · Renderer ${link(CONFIG.RENDERER)}` : " · Portal: not deployed yet (prototype)");
+
+(async () => {
+  INDEX = await fetch("data/index.json").then((r) => r.json());
+  buildCollage();
+  try { await refreshClaimed(); } catch (e) {
+    console.error(e);
+    $("count").textContent = "Couldn't reach Base.";
+  }
+  updateMine();
+  setInterval(() => { if (!S.busy && CONFIG.PORTAL) refreshClaimed().catch(() => {}); }, 30_000); // the wall updates live
+  window.__undeadBooted = true;
+})();
