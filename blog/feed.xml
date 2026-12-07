@@ -7,6 +7,14 @@
 <atom:link href="https://edonchain.art/blog/feed.xml" rel="self" type="application/rss+xml"/>
 <language>en</language>
 <item>
+<title>The Undead Punks: Fully Onchain</title>
+<link>https://edonchain.art/blog/undead-punks-launch/</link>
+<guid isPermaLink="true">https://edonchain.art/blog/undead-punks-launch/</guid>
+<pubDate>Mon, 07 Dec 2026 12:00:00 +0000</pubDate>
+<description>All 1,666 Undead Punks can now be claimed fully onchain on Base. Every trait redrawn by hand, a claim page inspired by the 2017 CryptoPunks wall, and two new verified contracts.</description>
+<enclosure url="https://edonchain.art/blog/undead-punks-launch/cover.png" type="image/png" length="20276"/>
+</item>
+<item>
 <title>The Hell Portal: bringing Zombies In Hell home, fully onchain</title>
 <link>https://edonchain.art/blog/hell-portal-launch/</link>
 <guid isPermaLink="true">https://edonchain.art/blog/hell-portal-launch/</guid>
