@@ -325,6 +325,10 @@ function applyFilter() {
 }
 
 // ------------------------------------------------------------------ token view
+// Downloads: png/<id>.png and gif/<id>.gif (480 px, the new art); the GIF button only for punks that move.
+let stillSet;
+const stills = () => (stillSet ??= fetch("gif/still.json").then((r) => r.json()).then((a) => new Set(a)).catch(() => null));
+
 async function openModal(id) {
   S.modalId = id;
   const claimed = S.claimed.has(id);
@@ -340,6 +344,12 @@ async function openModal(id) {
   $("mClaim").hidden = true;
   $("mAckRow").hidden = true;
   $("mImg").removeAttribute("src");
+  $("mPng").href = `png/${id}.png`;
+  $("mPng").download = `undead-punk-${id}.png`;
+  $("mGif").href = `gif/${id}.gif`;
+  $("mGif").download = `undead-punk-${id}.gif`;
+  $("mGif").hidden = true;
+  stills().then((s) => { if (S.modalId === id) $("mGif").hidden = !s || s.has(id); });
   if (!$("modal").open) $("modal").showModal();
 
   const d = await dataOf(id);
