@@ -49,6 +49,14 @@ export function punkSVG(art, bg) {
   return s + "</svg>";
 }
 
+/** 24x24 grid of "#rrggbb" (base + first frame), row by row: what the punk looks like on frame 0. */
+export function pixelGrid(art) {
+  const a = decode(art);
+  const g = Array(a.n * a.n).fill("#" + BG);
+  for (const rs of [a.base, a.fr[0] || []]) for (const [x, y, w, c] of rs) for (let k = 0; k < w; k++) g[y * a.n + x + k] = "#" + c;
+  return { n: a.n, g };
+}
+
 export const svgUrl = (svg) => "data:image/svg+xml;base64," + btoa(svg);
 
 /** name, description, [[trait_type, value]] */

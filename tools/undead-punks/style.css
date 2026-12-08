@@ -111,7 +111,11 @@ dialog::backdrop { background: rgba(255, 255, 255, .82); }
 #reveal h3 { font: 600 24px var(--head); margin: 0 0 14px; }
 .reveal-list { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 16px; max-height: 60vh; overflow: auto; }
 .reveal-list figure { margin: 0; width: 130px; font-size: 11px; }
-.reveal-list img { width: 120px; height: 120px; image-rendering: pixelated; }
+.reveal-list .rv { width: 120px; height: 120px; margin: 0 auto; }
+.reveal-list img, .reveal-list canvas { width: 120px; height: 120px; image-rendering: pixelated; display: block; }
+.reveal-list b { min-height: 17px; }
+.cur { display: inline-block; width: 7px; height: 13px; background: var(--blue); vertical-align: -2px; animation: blink .6s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
 .reveal-list b { color: var(--blue); display: block; font-size: 13px; }
 
 /* wallet picker (assets/wallet.js) */

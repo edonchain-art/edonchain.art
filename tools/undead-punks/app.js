@@ -4,6 +4,7 @@ import {
   custom,
   http,
   parseAbi,
+  decodeEventLog,
   parseEther,
   encodeFunctionData,
   getAddress,
@@ -12,7 +13,7 @@ import {
 import { CONFIG } from "./config.js?v=2";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
-import { punkSVG, svgUrl, decodeTraits } from "./render.js?v=2";
+import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
 
 // ------------------------------------------------------------------ chain
 const undeadAbi = parseAbi([
@@ -32,7 +33,11 @@ const portalAbi = parseAbi([
   "function migrateBatch((uint256 id, bytes art, bytes traits, bytes32[] proof)[] items)",
   "error NotOwner()", "error Paused()", "error BadId()", "error NotHolder()", "error BadProof()", "error Reentrant()",
   "error EmptyBatch()", "error Locked()", "error ZeroAddress()",
+  "event Migrated(address indexed holder, uint256 indexed id, uint256 indexed newId, uint256 cause)",
 ]);
+// The Cause Of Death pool, in the renderer's order (UndeadRenderer.causeName).
+const CAUSES = ["Bitten", "Rugged", "Gas Fees", "Paper Hands", "Aped In", "Liquidated", "FOMO", "No Sleep", "Bad Mint", "Bad TX",
+  "Front-Run", "Went To Zero", "FUD", "Lost Seed", "Bought Top", "Sold Bottom", "Overtraded", "Airdropped", "NGMI", "Left On Read"];
 const rendererAbi = parseAbi(["function causeOf(uint256 tokenId) view returns (string)"]);
 
 const chain = {
@@ -137,6 +142,7 @@ async function claim(ids, out) {
   S.busy = true;
   updateMine();
   const done = [];
+  const causes = {}; // punk id -> Cause Of Death, from each claim receipt
   try {
     const approved = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "isApprovedForAll", args: [S.account, CONFIG.PORTAL] });
     if (!approved) {
@@ -166,7 +172,17 @@ async function claim(ids, out) {
         ? encodeFunctionData({ abi: portalAbi, functionName: "migrate", args: [items[0].id, items[0].art, items[0].traits, items[0].proof] })
         : encodeFunctionData({ abi: portalAbi, functionName: "migrateBatch", args: [items] });
       const label = groups.length > 1 ? `Transition ${g + 1} of ${groups.length} (${items.length} punks)` : `Transition ${items.length > 1 ? items.length + " punks" : "Undead Punk #" + items[0].id}`;
-      await sendAndWait({ to: CONFIG.PORTAL, data }, out, label);
+      const rc = await sendAndWait({ to: CONFIG.PORTAL, data }, out, label);
+      // The cause comes straight from the claim's Migrated event: a read right after can hit a node a block behind.
+      try {
+        for (const l of rc.logs) {
+          if (l.address.toLowerCase() !== CONFIG.PORTAL.toLowerCase()) continue;
+          try {
+            const ev = decodeEventLog({ abi: portalAbi, data: l.data, topics: l.topics });
+            if (ev.eventName === "Migrated") causes[Number(ev.args.id)] = CAUSES[Number(ev.args.cause)];
+          } catch {}
+        }
+      } catch {}
       done.push(...groups[g]);
       refreshClaimed(groups[g]).catch(() => {}); // the wall turns blue as each transaction lands
     }
@@ -180,7 +196,7 @@ async function claim(ids, out) {
     S.busy = false;
     await refreshClaimed();
     await loadMine();
-    if (done.length) reveal(done);
+    if (done.length) reveal(done, causes);
   }
 }
 
@@ -387,19 +403,84 @@ async function openModal(id) {
   }
 }
 
-async function reveal(ids) {
-  const list = $("revealList");
-  list.innerHTML = ids.map((id) => `<figure data-id="${id}"><img alt=""><figcaption>Undead Punk #${id}<br>Cause Of Death<b>…</b></figcaption></figure>`).join("");
-  $("reveal").showModal();
-  const causes = CONFIG.RENDERER ? await pub.multicall({
-    contracts: ids.map((id) => ({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(newIdOf(id))] })),
-    allowFailure: true,
-  }) : [];
-  ids.forEach(async (id, k) => {
-    const f = list.querySelector(`figure[data-id="${id}"]`);
-    f.querySelector("b").textContent = causes[k]?.result || "—";
-    f.querySelector("img").src = svgUrl(punkSVG((await dataOf(id)).art));
+// "Decode" reveal: each punk starts as noise in its own colors and every pixel locks in (about 2.5 s, one punk a beat
+// after the other), then the real animated punk takes over and its Cause Of Death types in. The build also gives a
+// slow node time to catch up before the cause is read.
+const BUILD_MS = 2500;
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+let revealRun = 0;
+
+function decodeFrame(ctx, { n, g }, cols, t) {
+  const tick = Math.floor(t * 40);
+  for (let i = 0; i < g.length; i++) {
+    const x = i % n, y = (i / n) | 0;
+    ctx.fillStyle = t >= 0.15 + rnd(x * 7 + y * 131) * 0.75 ? g[i] : cols[Math.floor(rnd(i + tick * 977) * cols.length)];
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
+
+function buildPunk(fig, art, delay, run) {
+  const canvas = fig.querySelector("canvas"), img = fig.querySelector("img");
+  img.src = svgUrl(punkSVG(art));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    canvas.hidden = true; img.hidden = false;
+    return Promise.resolve();
+  }
+  const grid = pixelGrid(art), cols = [...new Set(grid.g)];
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(canvas.width / grid.n, 0, 0, canvas.height / grid.n, 0, 0);
+  decodeFrame(ctx, grid, cols, 0);
+  return new Promise((done) => {
+    const t0 = performance.now() + delay;
+    const frame = (now) => {
+      if (run !== revealRun) return done();
+      const t = Math.max(0, (now - t0) / BUILD_MS);
+      decodeFrame(ctx, grid, cols, Math.min(1, t));
+      if (t < 1) return requestAnimationFrame(frame);
+      img.hidden = false; canvas.hidden = true; // the real animated punk takes over
+      done();
+    };
+    requestAnimationFrame(frame);
   });
+}
+
+function typeCause(b, text, run) {
+  let k = 0;
+  const step = () => {
+    if (run !== revealRun) return;
+    b.innerHTML = esc(text.slice(0, ++k)) + (k < text.length ? '<span class="cur"></span>' : "");
+    if (k < text.length) setTimeout(step, 70);
+  };
+  setTimeout(step, 200);
+}
+
+async function reveal(ids, known = {}) {
+  const run = ++revealRun;
+  const list = $("revealList");
+  list.innerHTML = ids.map((id) => `<figure data-id="${id}"><div class="rv"><canvas width="120" height="120"></canvas><img alt="" hidden></div>` +
+    `<figcaption>Undead Punk #${id}<br>Cause Of Death<b><span class="cur"></span></b></figcaption></figure>`).join("");
+  $("reveal").showModal();
+  const fig = (id) => list.querySelector(`figure[data-id="${id}"]`);
+  const stagger = Math.min(180, 1200 / ids.length);
+  const built = Object.fromEntries(ids.map((id, k) => [id, dataOf(id).then((d) => buildPunk(fig(id), d.art, k * stagger, run))]));
+  // Type each cause once its punk is built and the cause is known.
+  const show = (id, text) => built[id].then(() => typeCause(fig(id).querySelector("b"), text, run));
+  for (const id of ids) if (known[id]) show(id, known[id]);
+  // Any cause not in the receipt: read it onchain, retrying while the node catches up with the claim's block.
+  let left = ids.filter((id) => !known[id]);
+  for (let tries = 0; left.length && CONFIG.RENDERER && tries < 6 && run === revealRun; tries++) {
+    if (tries) await new Promise((r) => setTimeout(r, 2000));
+    const res = await pub.multicall({
+      contracts: left.map((id) => ({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(newIdOf(id))] })),
+      allowFailure: true,
+    }).catch(() => []);
+    left = left.filter((id, k) => {
+      if (!res[k]?.result) return true;
+      show(id, res[k].result);
+      return false;
+    });
+  }
+  for (const id of left) show(id, "—");
 }
 
 // ------------------------------------------------------------------ simulation (localhost only)
@@ -440,7 +521,10 @@ $("connect").addEventListener("click", (e) => {
 });
 $("mClose").onclick = () => $("modal").close();
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").close(); });
-$("revealClose").onclick = () => $("reveal").close();
+$("revealClose").onclick = () => { revealRun++; $("reveal").close(); };
+// Localhost only: ?reveal=476,1194 opens the reveal for those (already claimed) punks, to check the animation.
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("reveal"))
+  reveal(new URLSearchParams(location.search).get("reveal").split(",").map(Number).filter((n) => n >= 1 && n <= 1666));
 $("search").addEventListener("input", applyFilter);
 $("searchForm").addEventListener("submit", (e) => {
   e.preventDefault();
