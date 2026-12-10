@@ -61,7 +61,11 @@ h2 { font: 600 20px var(--head); margin: 0 0 6px; }
 
 /* collage */
 .tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 6px 0 8px; }
-.search { flex: 1 1 340px; }
+.search { flex: 1 1 340px; position: relative; }
+.search input { padding-right: 38px !important; }
+.search .clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; background: none;
+  font: 22px/1 var(--mono); color: var(--muted); cursor: pointer; padding: 0; }
+.search .clear:hover { color: var(--ink); }
 .search input { width: 100%; font: 14px var(--mono); padding: 10px 12px; border: 2px solid var(--ink); outline: none; }
 .search input:focus { border-color: var(--blue); }
 .filters { display: flex; gap: 0; }

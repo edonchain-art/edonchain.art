@@ -535,7 +535,15 @@ $("revealClose").onclick = () => { revealRun++; $("reveal").close(); };
 // Localhost only: ?reveal=476,1194 opens the reveal for those (already claimed) punks, to check the animation.
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("reveal"))
   reveal(new URLSearchParams(location.search).get("reveal").split(",").map(Number).filter((n) => n >= 1 && n <= 1666));
-$("search").addEventListener("input", applyFilter);
+const syncClear = () => ($("searchClear").hidden = !$("search").value);
+$("search").addEventListener("input", () => { syncClear(); applyFilter(); });
+$("searchClear").onclick = () => {
+  $("search").value = "";
+  syncClear();
+  applyFilter();
+  if (location.search.includes("q=")) history.replaceState(null, "", location.pathname); // drop ?q= from a trait link
+  $("search").focus();
+};
 $("searchForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("search").value.trim().replace(/^#/, "");
@@ -584,6 +592,7 @@ addEventListener("resize", () => setZoom(zoom));
   const q0 = new URLSearchParams(location.search).get("q");
   if (q0) {
     $("search").value = q0.slice(0, 60);
+    syncClear();
     applyFilter();
     $("search").scrollIntoView({ block: "start" });
   }
