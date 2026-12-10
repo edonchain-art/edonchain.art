@@ -66,6 +66,10 @@ h2 { font: 600 20px var(--head); margin: 0 0 6px; }
 .search input:focus { border-color: var(--blue); }
 .filters { display: flex; gap: 0; }
 .filters .chip + .chip { border-left: 0; }
+.zoom { display: flex; }
+.zoom .chip { min-width: 34px; font-size: 16px; line-height: 1; padding: 5px 10px; }
+.zoom .chip + .chip { border-left: 0; }
+.zoom .chip:disabled { opacity: .35; cursor: default; }
 .legend { font-size: 12px; display: flex; gap: 6px; align-items: center; }
 .sw { width: 14px; height: 14px; display: inline-block; border: 1px solid #bbb; margin-left: 8px; }
 .sw.white { background: #fff; }
@@ -131,7 +135,7 @@ dialog::backdrop { background: rgba(255, 255, 255, .82); }
   .top { padding: 10px 12px; }
   .m-art, .m-art img { flex-basis: 100%; width: 100%; height: auto; }
   /* the wall fills the screen: 15 punks across, sized from the width */
-  .collage { grid-template-columns: repeat(15, 1fr); }
+  .collage { grid-template-columns: repeat(var(--cols, 15), 1fr); }
   .p {
     width: auto; height: auto; aspect-ratio: 1; background-size: 4200% 4000%;
     background-position: calc(var(--c) / 41 * 100%) calc(var(--r) / 39 * 100%);

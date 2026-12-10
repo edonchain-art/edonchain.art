@@ -12,7 +12,7 @@
 <link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div id="simBar" class="sim-bar" hidden></div>
@@ -60,6 +60,9 @@
         <button class="chip on" data-f="all">All</button>
         <button class="chip" data-f="claimed">Claimed</button>
         <button class="chip" data-f="waiting">Not claimed</button>
+      </div>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button class="chip" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><button class="chip" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
       </div>
       <div class="legend"><span class="sw white"></span>Not claimed <span class="sw blue"></span>Claimed fully onchain</div>
     </div>
@@ -111,6 +114,6 @@
   <button class="btn" id="revealClose">Done</button>
 </dialog>
 
-<script type="module" src="app.js?v=13"></script>
+<script type="module" src="app.js?v=14"></script>
 </body>
 </html>

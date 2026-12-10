@@ -547,6 +547,23 @@ const link = (a) => `<a href="${CONFIG.explorer}/address/${a}" target="_blank" r
 $("contracts").innerHTML = `The Undead Punks ${link(CONFIG.UNDEAD)}` +
   (CONFIG.PORTAL ? ` · Portal ${link(CONFIG.PORTAL)} · Renderer ${link(CONFIG.RENDERER)}` : " · Portal: not deployed yet (prototype)");
 
+// Zoom the wall in and out: tile size on desktop, punks per row on phones (where the wall is sized from the width).
+const ZOOM_PX = [12, 18, 24, 30, 48, 72, 96];
+const ZOOM_COLS = [30, 24, 20, 15, 10, 6, 4];
+let zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, Number(localStorage.getItem("undeadZoom") ?? 3) || 0));
+function setZoom(z) {
+  zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, z));
+  const c = $("collage");
+  c.style.setProperty("--t", ZOOM_PX[zoom] + "px");
+  c.style.setProperty("--cols", ZOOM_COLS[zoom]);
+  $("zoomOut").disabled = zoom === 0;
+  $("zoomIn").disabled = zoom === ZOOM_PX.length - 1;
+  localStorage.setItem("undeadZoom", zoom);
+}
+$("zoomIn").onclick = () => setZoom(zoom + 1);
+$("zoomOut").onclick = () => setZoom(zoom - 1);
+setZoom(zoom);
+
 (async () => {
   INDEX = await fetch("data/index.json").then((r) => r.json());
   buildCollage();
