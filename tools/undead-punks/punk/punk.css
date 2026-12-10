@@ -1,0 +1,42 @@
+/* A page per Undead Punk (punk/<N>/index.html, made by .github/undead-punks/build_pages.py). */
+.crumbs { font-size: 12px; color: var(--muted); margin: 4px 0 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.crumbs a { color: var(--muted); text-decoration: none; }
+.crumbs a:hover { color: var(--ink); }
+.band { display: flex; justify-content: center; align-items: center; height: 420px; position: relative; }
+.band img { height: 100%; image-rendering: pixelated; display: block; }
+.band .dl { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+.band .dl a { background: #fff; }
+h1.pname { font: 800 44px var(--head); margin: 26px 0 4px; letter-spacing: -.01em; }
+.sub { font-size: 15px; margin: 0 0 28px; }
+.sub a, .attr a { color: var(--blue); font-weight: 600; text-decoration: none; }
+.sub a:hover, .attr a:hover { text-decoration: underline; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+h2.sec { font: 600 22px var(--head); margin: 0 0 6px; }
+.lead { font-size: 13px; margin: 0 0 14px; color: var(--muted); }
+.attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.attr { border: 1px solid var(--line); padding: 12px 14px; }
+.attr .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.attr .v { font-size: 15px; margin: 4px 0 6px; }
+.attr .n { font-size: 12px; color: var(--muted); }
+.rows .r { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rows .r span:first-child { color: var(--muted); }
+.rows .r b.on { color: var(--blue); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+table.hist { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.hist th { text-align: left; font-weight: 600; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 10px 8px 0; border-bottom: 2px solid var(--ink); }
+.hist td { padding: 11px 10px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.hist td a { text-decoration: none; }
+.hist td a:hover { text-decoration: underline; }
+.tag { font-weight: 600; }
+.tag.sold { color: #2e7d32; }
+.tag.claimed { color: var(--blue); }
+.tag.minted { color: var(--ink); }
+.amt { white-space: nowrap; }
+.hist-wrap { overflow-x: auto; }
+section.blk { margin-top: 44px; }
+@media (max-width: 800px) {
+  .band { height: 300px; }
+  .grid2 { grid-template-columns: 1fr; gap: 30px; }
+  h1.pname { font-size: 32px; }
+  .hist .opt { display: none; }
+}

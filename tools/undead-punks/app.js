@@ -362,6 +362,7 @@ async function openModal(id) {
   $("mToken").textContent = claimed ? `#${fmt(tokenId)} (fully onchain)` : `#${id} (old token, not claimed yet)`;
   $("mState").textContent = claimed ? "Fully onchain on Base" : "How it will look fully onchain";
   $("mState").className = "m-state" + (claimed ? " on" : "");
+  $("mPage").href = `punk/${id}/`;
   $("mOS").href = CONFIG.opensea(tokenId);
   $("mOwner").textContent = "…";
   $("mCauseRow").hidden = true;
@@ -579,6 +580,13 @@ addEventListener("resize", () => setZoom(zoom));
 (async () => {
   INDEX = await fetch("data/index.json").then((r) => r.json());
   buildCollage();
+  // Trait links on the punk pages open the wall already searched: ?q=Knitted%20Cap
+  const q0 = new URLSearchParams(location.search).get("q");
+  if (q0) {
+    $("search").value = q0.slice(0, 60);
+    applyFilter();
+    $("search").scrollIntoView({ block: "start" });
+  }
   try { await refreshClaimed(); } catch (e) {
     console.error(e);
     $("count").textContent = "Couldn't reach Base.";
