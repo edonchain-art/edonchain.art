@@ -310,6 +310,15 @@ function buildCollage() {
   });
 }
 
+// A trait matches when one of its words starts with the search ("Ape" finds Ape, not Vape), when the trait's name
+// does ("Smoking" finds every smoker), or when the whole "Name: Value" does ("Eyes: Mog").
+function traitMatch(attr, q) {
+  const a = attr.toLowerCase(), i = a.indexOf(": ");
+  const name = i < 0 ? "" : a.slice(0, i), value = i < 0 ? a : a.slice(i + 2);
+  return a.startsWith(q) || (name && name.startsWith(q)) || value.startsWith(q) ||
+    value.split(/[\s-]+/).some((w) => w.startsWith(q));
+}
+
 function applyFilter() {
   const q = $("search").value.trim().toLowerCase().replace(/^#/, "");
   const f = S.filter;
@@ -323,7 +332,7 @@ function applyFilter() {
     for (const [id, , attrs] of INDEX) {
       const claimed = S.claimed.has(id);
       const okF = f === "all" || (f === "claimed" ? claimed : !claimed);
-      const okQ = !q || byNumber || attrs.some((a) => a.toLowerCase().includes(q)) || (S.claimed.has(id) && "fully onchain".includes(q));
+      const okQ = !q || byNumber || attrs.some((a) => traitMatch(a, q)) || (S.claimed.has(id) && "fully onchain".startsWith(q));
       const m = okF && okQ;
       if (m) hits++;
       box.children[id - 1].classList.toggle("match", m);
