@@ -134,12 +134,9 @@ dialog::backdrop { background: rgba(255, 255, 255, .82); }
   main { padding: 0 10px 48px; }
   .top { padding: 10px 12px; }
   .m-art, .m-art img { flex-basis: 100%; width: 100%; height: auto; }
-  /* the wall fills the screen: 15 punks across, sized from the width */
-  .collage { grid-template-columns: repeat(var(--cols, 15), 1fr); }
-  .p {
-    width: auto; height: auto; aspect-ratio: 1; background-size: 4200% 4000%;
-    background-position: calc(var(--c) / 41 * 100%) calc(var(--r) / 39 * 100%);
-  }
+  /* the wall fills the screen: app.js sets --t to a whole number of pixels from the width and the punks per row,
+     so no tile shows a sliver of its neighbor in the sheet */
+  .collage { grid-template-columns: repeat(var(--cols, 15), var(--t)); }
   .yours { padding: 14px; }
   .ystrip { gap: 8px; }
   .ycard { width: calc((100% - 16px) / 3); padding: 4px; }

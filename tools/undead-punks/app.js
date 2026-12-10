@@ -563,7 +563,9 @@ let zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, Number(localStorage.getItem(
 function setZoom(z) {
   zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, z));
   const c = $("collage");
-  c.style.setProperty("--t", ZOOM_PX[zoom] + "px");
+  const phone = matchMedia("(max-width: 700px)").matches;
+  const t = phone ? Math.max(1, Math.floor(c.clientWidth / ZOOM_COLS[zoom])) : ZOOM_PX[zoom];
+  c.style.setProperty("--t", t + "px");
   c.style.setProperty("--cols", ZOOM_COLS[zoom]);
   $("zoomOut").disabled = zoom === 0;
   $("zoomIn").disabled = zoom === ZOOM_PX.length - 1;
@@ -572,6 +574,7 @@ function setZoom(z) {
 $("zoomIn").onclick = () => setZoom(zoom + 1);
 $("zoomOut").onclick = () => setZoom(zoom - 1);
 setZoom(zoom);
+addEventListener("resize", () => setZoom(zoom));
 
 (async () => {
   INDEX = await fetch("data/index.json").then((r) => r.json());
