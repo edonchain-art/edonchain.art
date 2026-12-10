@@ -382,7 +382,9 @@ async function openModal(id) {
   if (S.modalId !== id) return;
   $("mImg").src = svgUrl(punkSVG(d.art));
   const t = decodeTraits(d.traits);
-  $("mTraits").innerHTML = t.attrs.map(([k, v]) => `<li><span>${esc(k)}:</span> ${esc(v)}</li>`).join("");
+  // each trait searches the wall for every punk that has it ("Count: 3" in full, so it isn't read as punk #3)
+  $("mTraits").innerHTML = t.attrs.map(([k, v]) =>
+    `<li><button type="button" data-q="${esc(k === "Count" ? `${k}: ${v}` : v)}" title="Show every punk with ${esc(v)}"><span>${esc(k)}:</span> ${esc(v)}</button></li>`).join("");
 
   try {
     const owner = getAddress(await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(tokenId)] }));
@@ -530,6 +532,15 @@ $("connect").addEventListener("click", (e) => {
   wallet.open(e.currentTarget);
 });
 $("mClose").onclick = () => $("modal").close();
+$("mTraits").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-q]");
+  if (!b) return;
+  $("modal").close();
+  $("search").value = b.dataset.q;
+  syncClear();
+  applyFilter();
+  $("search").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").close(); });
 $("revealClose").onclick = () => { revealRun++; $("reveal").close(); };
 // Localhost only: ?reveal=476,1194 opens the reveal for those (already claimed) punks, to check the animation.

@@ -111,7 +111,8 @@ dialog::backdrop { background: rgba(255, 255, 255, .82); }
 .m-row b a { text-decoration: none; }
 .m-row.cod b { color: var(--blue); }
 .m-traits { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.m-traits li { border: 1px solid var(--line); padding: 4px 8px; font-size: 11px; }
+.m-traits li button { border: 1px solid var(--line); padding: 4px 8px; font: 11px var(--mono); background: #fff; color: var(--ink); cursor: pointer; }
+.m-traits li button:hover { border-color: var(--ink); }
 .m-traits li span { color: var(--muted); }
 .m-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 
