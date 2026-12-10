@@ -557,8 +557,8 @@ $("contracts").innerHTML = `The Undead Punks ${link(CONFIG.UNDEAD)}` +
   (CONFIG.PORTAL ? ` · Portal ${link(CONFIG.PORTAL)} · Renderer ${link(CONFIG.RENDERER)}` : " · Portal: not deployed yet (prototype)");
 
 // Zoom the wall in and out: tile size on desktop, punks per row on phones (where the wall is sized from the width).
-const ZOOM_PX = [12, 18, 24, 30, 48, 72, 96];
-const ZOOM_COLS = [30, 24, 20, 15, 10, 6, 4];
+const ZOOM_PX = [12, 18, 24, 30, 48, 72, 96, 144];
+const ZOOM_COLS = [30, 24, 20, 15, 10, 6, 4, 3];
 let zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, Number(localStorage.getItem("undeadZoom") ?? 3) || 0));
 function setZoom(z) {
   zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, z));
