@@ -29,10 +29,10 @@ jobs:
         run: node .github/zombie-gifs/make.mjs
       - name: Commit them
         run: |
-          git add tools/zombie-portal/gif
+          git add tools/zombie-portal/gif tools/zombie-portal/png
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Zombie feed GIFs: $(git diff --cached --name-only | grep -c '\.gif$') new"
+          git commit -m "Zombie feed art: $(git diff --cached --name-only | grep -c '\.gif$') GIFs, $(git diff --cached --name-only | grep -c '\.png$') PNGs"
           git pull --rebase --quiet
           git push
