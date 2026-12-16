@@ -12,7 +12,7 @@ import {
   isAddress,
 } from "../../assets/vendor/viem-2.21.54.js";
 import { CONFIG } from "./config.js?v=11";
-import { createWallet, walletErrorText } from "../../assets/wallet.js";
+import { createWallet, walletErrorText } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { renderSVG, hexToBytes, EFFECTS, packMix, validMix } from "./glitch.js?v=11";
 import { initHub, onTokens, openCert, setWhoName, fillOffchainArt, HELL_OFFSET } from "./hub/hub.js?v=10";
@@ -1119,6 +1119,8 @@ window.__portalBooted = true; // see the startup check in index.html
     $("heroStats").innerHTML = `<div class="stat"><div class="num">–</div><div class="lbl">Couldn't reach Base</div></div>`;
   }
   try { ARTIFACTS = await (await fetch("data/artifacts.json")).json(); } catch (e) { console.warn("artifacts", e); }
+  // same wallet as last time, no popup; before a shared ?address= link, which then shows that wallet
+  if (!CONFIG.sim) await wallet.restore().catch(() => {});
   initHub({ setView });
-  if (!S.view) await loadTokens();
+  if (!S.view && !S.account) await loadTokens(); // connecting already loads its own
 })();

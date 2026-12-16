@@ -12,7 +12,7 @@ import {
   mainnet,
 } from "../../assets/vendor/viem-2.21.54.js";
 import { CONFIG } from "./config.js?v=5";
-import { createWallet, walletErrorText } from "../../assets/wallet.js";
+import { createWallet, walletErrorText } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { hellSVG, decodeTraits, svgUrl, frameCanvases } from "./render.js?v=1";
 
@@ -672,6 +672,8 @@ requestAnimationFrame(tick);
     $("heroStats").innerHTML = stats([["–", "Couldn't reach Base"]]);
   }
   updateButtons();
+  // same wallet as last time, no popup; before a shared ?address= link, which then shows that wallet
+  if (!CONFIG.sim) await wallet.restore().catch(() => {});
   const q = new URLSearchParams(location.search).get("address"); // a shared link: ?address=0x… / name.eth
   if (q) { $("who").value = q; lookup(q); }
   await loadHome();
