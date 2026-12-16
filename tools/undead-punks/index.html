@@ -18,7 +18,7 @@
 <link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <div id="simBar" class="sim-bar" hidden></div>
@@ -67,6 +67,7 @@
         <button class="chip on" data-f="all">All</button>
         <button class="chip" data-f="claimed">Claimed</button>
         <button class="chip" data-f="waiting">Not claimed</button>
+        <button class="chip" data-f="awake">Awake</button>
       </div>
       <div class="zoom" role="group" aria-label="Zoom">
         <button class="chip" id="zoomOut" title="Zoom out" aria-label="Zoom out">−</button><button class="chip" id="zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
@@ -86,6 +87,8 @@
       <li><b>Cause Of Death.</b> Every punk that goes fully onchain gets a new trait, picked at random when it's claimed.</li>
       <li><b>One by one or all at once.</b> One approval, then one transaction for up to 12 punks. Free, just Base gas.</li>
       <li><b>Watch the wall turn blue.</b> Every claimed punk turns from white to blue here, for everyone to see.</li>
+      <li><b>Wake it up.</b> A fully onchain punk can become an AI agent with its own personality, and anyone can talk to it on
+        AgentNFTs. Whoever holds the punk controls the agent. Free, just Base gas.</li>
     </ol>
     <p class="muted small" id="contracts"></p>
   </section>
@@ -100,6 +103,7 @@
       <div class="m-row"><span>Token</span><b id="mToken"></b></div>
       <div class="m-row"><span>Owner</span><b id="mOwner">…</b></div>
       <div class="m-row cod" id="mCauseRow" hidden><span>Cause Of Death</span><b id="mCause"></b></div>
+      <div class="m-row cod" id="mAgentRow" hidden><span>AI agent</span><b id="mAgent"></b></div>
       <ul class="m-traits" id="mTraits"></ul>
       <label class="ack m-ack" id="mAckRow" hidden><input type="checkbox" id="mAck">
         <span>I understand this punk is <b>burned</b> and claimed back in the same collection as token 1,000,000 + its number,
@@ -110,18 +114,33 @@
         <a class="btn ghost" id="mPng" download>Download PNG</a>
         <a class="btn ghost" id="mGif" download hidden>Download GIF</a>
         <button class="btn" id="mClaim" hidden>Transition this punk</button>
+        <button class="btn" id="mWake" hidden>Wake as AI agent</button>
+        <a class="btn ghost" id="mTalk" target="_blank" rel="noopener" hidden>Talk to it ↗</a>
       </div>
       <div class="note" id="mOut"></div>
     </div>
   </div>
 </dialog>
 
+<dialog id="wake">
+  <button class="close" id="wClose" aria-label="Close">&times;</button>
+  <div class="w-body">
+    <div class="w-head"><img id="wImg" alt=""><div><h3 id="wTitle"></h3><p class="muted" id="wIntro"></p></div></div>
+    <textarea id="wText" aria-label="What this punk knows and how it talks"></textarea>
+    <div class="w-sub"><span class="muted small" id="wCount"></span><button type="button" class="w-link" id="wStory">Use the suggested story</button></div>
+    <p class="muted small">This text is public and its history stays onchain, so don't write anything private. Free, just gas.</p>
+    <label class="ack" id="wAckRow"><input type="checkbox" id="wAck">
+      <span>I understand the agent is tied to this punk <b>for good</b>. If I sell or send the punk, the new holder gets the agent too.</span></label>
+    <div class="m-actions"><button class="btn" id="wGo"></button><a class="btn" id="wTalk" target="_blank" rel="noopener" hidden>Talk to it ↗</a></div>
+    <div class="note" id="wOut"></div>
+  </div>
+</dialog>
 <dialog id="reveal">
   <h3>Fully onchain</h3>
   <div class="reveal-list" id="revealList"></div>
   <button class="btn" id="revealClose">Done</button>
 </dialog>
 
-<script type="module" src="app.js?v=20"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>

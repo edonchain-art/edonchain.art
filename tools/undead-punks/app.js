@@ -10,10 +10,12 @@ import {
   getAddress,
   isAddress,
 } from "../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "./config.js?v=2";
+import { CONFIG } from "./config.js?v=3";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
+import { loadAwake, readBound, newFile, withText, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=1";
+import { storyOf } from "./agent-stories.js?v=1";
 
 // ------------------------------------------------------------------ chain
 const undeadAbi = parseAbi([
@@ -69,7 +71,8 @@ const dataOf = (id) => {
 };
 
 // ------------------------------------------------------------------ state
-const S = { account: null, owner: null, open: false, paused: false, claimed: new Set(), mine: [], minBlock: 0n, busy: false, filter: "all", modalId: null };
+const S = { account: null, owner: null, open: false, paused: false, claimed: new Set(), mine: [], minBlock: 0n, busy: false, filter: "all", modalId: null,
+  awake: new Map(), awakeOk: false, woken: new Map() }; // awake: punk -> agent id; woken: the ones woken on this page
 
 const wallet = createWallet({
   chain: { id: CONFIG.chainId, name: CONFIG.chainName, rpc: CONFIG.rpc, explorer: CONFIG.explorer },
@@ -270,7 +273,7 @@ async function loadMine() {
     <div class="ycard${t.done ? " done" : ""}" data-id="${t.id}">
       <img alt="Undead Punk #${t.id}">
       <div>Undead Punk #${t.id}</div>
-      ${t.done ? `<div class="cod">${esc(t.cause || "Fully onchain")}</div>` : `<button class="btn" data-claim="${t.id}">Transition</button>`}
+      ${t.done ? `<div class="cod">${esc(t.cause || "Fully onchain")}</div><button class="btn" data-wake="${t.id}">Wake</button>` : `<button class="btn" data-claim="${t.id}">Transition</button>`}
     </div>`).join("");
   $("yoursBody").querySelectorAll(".ycard").forEach(async (c) => {
     const id = Number(c.dataset.id);
@@ -279,6 +282,10 @@ async function loadMine() {
     c.querySelector("img").src = svgUrl(punkSVG(d.art, c.classList.contains("done") ? null : "ffffff")); // white until transitioned
   });
   $("yoursBody").querySelectorAll("[data-claim]").forEach((b) => (b.onclick = () => claim([Number(b.dataset.claim)], $("out"))));
+  $("yoursBody").querySelectorAll("[data-wake]").forEach((b) => (b.onclick = () => {
+    const id = Number(b.dataset.wake);
+    S.awake.has(id) ? openModal(id) : openWake(id);
+  }));
   updateMine();
 }
 
@@ -289,6 +296,13 @@ function updateMine() {
   all.disabled = S.busy || !S.open || waiting.length === 0;
   all.onclick = () => claim(waiting, $("out"));
   document.querySelectorAll("#yoursBody [data-claim]").forEach((b) => (b.disabled = S.busy || !S.open));
+  document.querySelectorAll("#yoursBody [data-wake]").forEach((b) => {
+    const on = S.awake.has(Number(b.dataset.wake));
+    b.textContent = on ? "Awake" : "Wake";
+    b.classList.toggle("awake", on);
+    b.title = on ? "Talk to this AI agent or edit it" : S.awakeOk ? "Wake this punk as an AI agent" : "Checking which punks are awake…";
+    b.disabled = !on && (S.busy || !S.awakeOk);
+  });
   $("ackRow").hidden = waiting.length === 0;
   if (!S.open && waiting.length && !S.busy) {
     $("out").className = "note";
@@ -331,8 +345,9 @@ function applyFilter() {
   if (filtering) {
     for (const [id, , attrs] of INDEX) {
       const claimed = S.claimed.has(id);
-      const okF = f === "all" || (f === "claimed" ? claimed : !claimed);
-      const okQ = !q || byNumber || attrs.some((a) => traitMatch(a, q)) || (S.claimed.has(id) && "fully onchain".startsWith(q));
+      const okF = f === "all" || (f === "awake" ? S.awake.has(id) : f === "claimed" ? claimed : !claimed);
+      const okQ = !q || byNumber || attrs.some((a) => traitMatch(a, q)) || (claimed && "fully onchain".startsWith(q)) ||
+        (q.length > 1 && S.awake.has(id) && ["ai agent", "agent", "awake"].some((w) => w.startsWith(q)));
       const m = okF && okQ;
       if (m) hits++;
       box.children[id - 1].classList.toggle("match", m);
@@ -367,6 +382,7 @@ async function openModal(id) {
   $("mOwner").textContent = "…";
   $("mCauseRow").hidden = true;
   $("mOut").textContent = "";
+  showAgent(id, false);
   $("mClaim").hidden = true;
   $("mAckRow").hidden = true;
   $("mImg").removeAttribute("src");
@@ -392,6 +408,7 @@ async function openModal(id) {
     const you = S.account && owner === S.account;
     $("mOwner").innerHTML = `<a href="${CONFIG.explorer}/address/${owner}" target="_blank" rel="noopener">${you ? "You" : short(owner)}</a>`;
     if (!you) displayName(owner).then((n) => { if (n && S.modalId === id) $("mOwner").querySelector("a").textContent = n; });
+    showAgent(id, you);
     if (you && !claimed) {
       $("mClaim").hidden = false;
       $("mAckRow").hidden = false;
@@ -412,6 +429,133 @@ async function openModal(id) {
       $("mCause").textContent = c;
       $("mCauseRow").hidden = false;
     } catch {}
+  }
+}
+
+// ------------------------------------------------------------------ AI agents
+async function refreshAwake() {
+  try {
+    const map = await loadAwake();
+    S.awake = new Map([...S.woken, ...map]); // keep the ones woken here, in case the list is behind
+    S.awakeOk = true;
+  } catch (e) {
+    S.awakeOk = false; // unknown: no waking until the list loads, so a punk can't get a second agent
+    throw e;
+  } finally {
+    updateMine();
+    if (S.filter === "awake" || $("search").value) applyFilter();
+    if ($("modal").open) showAgent(S.modalId, $("mOwner").textContent === "You");
+  }
+}
+
+/** The agent part of the punk popup: its agent number and Talk for everyone, Wake or Edit for the holder. */
+function showAgent(id, you) {
+  const agent = S.awake.get(id);
+  $("mAgentRow").hidden = $("mTalk").hidden = !agent;
+  if (agent) {
+    $("mAgent").textContent = `Awake, agent #${fmt(agent)}`;
+    $("mTalk").href = talkUrl(id);
+  }
+  const b = $("mWake");
+  b.hidden = !you || !S.claimed.has(id);
+  b.textContent = agent ? "Edit personality" : "Wake as AI agent";
+  b.disabled = S.busy || (!agent && !S.awakeOk);
+  b.onclick = () => { $("modal").close(); openWake(id); };
+}
+
+// The wake / edit window. W.file = the agent's file onchain now (null when the punk isn't awake).
+const W = { run: 0, id: 0, agent: null, base: null, file: null, ready: false };
+const say = (text, kind = "") => { $("wOut").className = `note ${kind}`; $("wOut").textContent = text; };
+
+function wakeReady() {
+  const text = $("wText").value.trim(), n = W.ready ? text.length : 0;
+  $("wCount").textContent = W.ready ? `${fmt(n)} of ${fmt(MAX_TEXT)} characters` : "";
+  $("wCount").classList.toggle("over", n > MAX_TEXT);
+  const same = W.file && text === W.file.description;
+  $("wGo").disabled = S.busy || !n || n > MAX_TEXT || same || (!W.agent && !$("wAck").checked);
+}
+
+async function openWake(id) {
+  const run = ++W.run;
+  const agent = S.awake.get(id) || null;
+  Object.assign(W, { id, agent, base: null, file: null, ready: false });
+  $("wTitle").textContent = agent ? `Edit Undead Punk #${id}` : `Wake Undead Punk #${id}`;
+  $("wIntro").textContent = agent
+    ? "This is what your punk knows and how it talks. Change anything, then save it onchain."
+    : "Your punk becomes an AI agent people can talk to. This is what it knows and how it talks. Change anything, now or later.";
+  $("wAckRow").hidden = !!agent;
+  $("wAck").checked = false;
+  $("wGo").textContent = agent ? "Save onchain" : `Wake #${id}`;
+  $("wGo").hidden = false;
+  $("wTalk").hidden = true;
+  $("wStory").hidden = true;
+  $("wText").value = "Loading…";
+  $("wText").disabled = true;
+  $("wImg").removeAttribute("src");
+  say("");
+  wakeReady();
+  if (!$("wake").open) $("wake").showModal();
+  try {
+    const d = await dataOf(id);
+    const cause = await pub.readContract({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(newIdOf(id))] });
+    const uri = agent && await pub.readContract({ address: CONFIG.REGISTRY, abi: registryAbi, functionName: "tokenURI", args: [BigInt(agent)] });
+    if (run !== W.run) return;
+    const attrs = decodeTraits(d.traits).attrs;
+    const fresh = newFile(id, attrs, cause, storyOf(id, attrs, cause));
+    W.file = uri ? uriToFile(uri) : null;
+    W.base = W.file || fresh;
+    W.ready = true;
+    $("wImg").src = svgUrl(punkSVG(d.art));
+    $("wText").value = W.base.description;
+    $("wText").disabled = false;
+    $("wStory").hidden = false;
+    $("wStory").onclick = () => { if (!$("wText").disabled) { $("wText").value = fresh.description; wakeReady(); } };
+  } catch (e) {
+    if (run !== W.run) return;
+    console.error(e);
+    $("wText").value = "";
+    say("Couldn't read this punk from Base. Close this and try again.", "bad");
+  }
+  wakeReady();
+}
+
+async function doWake() {
+  if (S.busy || !W.ready) return;
+  const { run, id, agent, base } = W, text = $("wText").value;
+  const here = () => run === W.run; // the window is still open on this punk
+  S.busy = true;
+  updateMine(); wakeReady();
+  $("wText").disabled = true;
+  try {
+    const owner = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(newIdOf(id))] });
+    if (getAddress(owner) !== S.account) throw new Error("This wallet doesn't hold that Undead Punk anymore.");
+    if (!agent) {
+      say("Checking that it isn't awake already…");
+      try { await refreshAwake(); } catch { throw new Error("Couldn't check whether this punk is already awake. Try again in a minute."); }
+      if (S.awake.has(id)) throw new Error("This punk is already awake. Close this and open it again to edit it.");
+    }
+    const data = agent ? editData(agent, withText(base, text, agent)) : wakeData(id, { ...base, description: text.trim() });
+    const rc = await sendAndWait({ to: CONFIG.ADAPTER, data }, $("wOut"), agent ? "Save" : `Wake Undead Punk #${id}`);
+    if (!agent) {
+      const b = rc.logs.map(readBound).find((x) => x && x[0] === id);
+      if (b) { S.woken.set(...b); S.awake.set(...b); }
+    }
+    const msg = agent ? `Undead Punk #${id} has its new personality.`
+      : `Undead Punk #${id} is awake${S.awake.has(id) ? `, agent #${fmt(S.awake.get(id))}` : ""}. AgentNFTs can take a while to show it.`;
+    $("out").className = "note good"; $("out").textContent = msg;
+    if (here()) {
+      say(msg, "good");
+      W.ready = false; // saved: open it again to change it
+      $("wGo").hidden = $("wAckRow").hidden = $("wStory").hidden = true;
+      $("wTalk").href = talkUrl(id); $("wTalk").hidden = false;
+    }
+  } catch (e) {
+    console.error(e);
+    if (here()) { $("wText").disabled = false; say(errText(e), "bad"); }
+    else { $("out").className = "note bad"; $("out").textContent = errText(e); }
+  } finally {
+    S.busy = false;
+    updateMine(); wakeReady();
   }
 }
 
@@ -542,6 +686,11 @@ $("mTraits").addEventListener("click", (e) => {
   $("search").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").close(); });
+$("wText").addEventListener("input", wakeReady);
+$("wAck").onchange = wakeReady;
+$("wGo").onclick = doWake;
+$("wClose").onclick = () => $("wake").close();
+$("wake").addEventListener("close", () => W.run++);
 $("revealClose").onclick = () => { revealRun++; $("reveal").close(); };
 // Localhost only: ?reveal=476,1194 opens the reveal for those (already claimed) punks, to check the animation.
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("reveal"))
@@ -612,6 +761,8 @@ addEventListener("resize", () => setZoom(zoom));
     $("count").textContent = "Couldn't reach Base.";
   }
   updateMine();
+  refreshAwake().catch((e) => console.warn("awake list:", e.message));
+  setInterval(() => { if (!S.busy && !document.hidden) refreshAwake().catch(() => {}); }, 120_000);
   setInterval(() => { if (!S.busy && CONFIG.PORTAL) refreshClaimed().catch(() => {}); }, 30_000); // the wall updates live
   window.__undeadBooted = true;
 })();
