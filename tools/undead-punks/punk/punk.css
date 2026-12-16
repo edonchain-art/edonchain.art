@@ -29,7 +29,7 @@ table.hist { width: 100%; border-collapse: collapse; font-size: 13px; margin-top
 .hist td a:hover { text-decoration: underline; }
 .tag { font-weight: 600; }
 .tag.sold { color: #2e7d32; }
-.tag.claimed { color: var(--blue); }
+.tag.claimed, .tag.awake { color: var(--blue); }
 .tag.minted { color: var(--ink); }
 .amt { white-space: nowrap; }
 .hist-wrap { overflow-x: auto; }

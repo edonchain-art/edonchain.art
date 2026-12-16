@@ -1,6 +1,7 @@
 // A page per Undead Punk: art, attributes, status and the full onchain history, read live.
 import { createPublicClient, http, parseAbi, getAddress, formatEther } from "../../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "../config.js?v=2";
+import { CONFIG } from "../config.js?v=3";
+import { loadWakes, talkUrl } from "../agents.js?v=3";
 import { displayName } from "../../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits } from "../render.js?v=3";
 
@@ -77,6 +78,15 @@ fillNames();
 if (claimed) pub.readContract({ address: CONFIG.RENDERER, abi: rabi, functionName: "causeOf", args: [BigInt(newId)] })
   .then((c) => { $("cause").textContent = c; $("causeRow").hidden = false; }).catch(() => {});
 
+// ---------------- AI agent (who woke it and when; null = asleep, or the list couldn't be read)
+const wake = claimed ? await loadWakes().then((m) => m.get(id) || null).catch((e) => { console.warn("agent:", e.message); return null; }) : null;
+if (wake) {
+  $("agent").textContent = `Awake, #${fmt(wake.agent)}`;
+  $("agentRow").hidden = false;
+  $("talk").href = talkUrl(id);
+  $("talk").hidden = false;
+}
+
 // ---------------- history (Blockscout: transfers of the old token #N and the onchain token #1,000,000+N)
 async function transfers(tid) {
   const out = [];
@@ -116,11 +126,17 @@ try {
     if (x.tid === id && from === ZERO) { rows.push({ type: "Minted", cls: "minted", from: null, to: x.to.hash, x }); continue; }
     rows.push({ type: "Transfer", cls: "", from: x.from.hash, to: x.to.hash, x, sale: true });
   }
+  if (wake) {
+    const block = await pub.getBlock({ blockNumber: BigInt(wake.block) }).catch(() => null);
+    const x = { block_number: wake.block, transaction_hash: wake.tx, timestamp: block && Number(block.timestamp) * 1000 };
+    const at = rows.findIndex((r) => r.x.block_number <= wake.block);
+    rows.splice(at < 0 ? rows.length : at, 0, { type: "Awakened", cls: "awake", from: null, to: wake.by, x, note: `AI agent #${fmt(wake.agent)}` });
+  }
   const render = () => {
     $("hist").innerHTML = rows.length ? rows.map((r) =>
       `<tr><td><span class="tag ${r.cls}">${r.type}</span>${r.note ? `<br><span class="muted small">${r.note}</span>` : ""}</td>` +
       `<td>${r.from ? who(r.from) : ""}</td><td>${who(r.to)}</td>` +
-      `<td class="amt">${r.amount || ""}</td><td>${date(r.x.timestamp)}</td><td class="opt">${txLink(r.x.transaction_hash)}</td></tr>`).join("")
+      `<td class="amt">${r.amount || ""}</td><td>${r.x.timestamp ? date(r.x.timestamp) : ""}</td><td class="opt">${txLink(r.x.transaction_hash)}</td></tr>`).join("")
       : `<tr><td colspan="6" class="muted">No history found.</td></tr>`;
     fillNames($("hist"));
   };

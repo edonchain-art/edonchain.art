@@ -38,9 +38,17 @@ async function rpc(method, params) {
 
 // The awake list up to SEED.block, shipped with the page. Newer wakes are read from a Base node, at most 50,000 blocks
 // per request (about a day), and each browser remembers how far it got. Refresh the seed now and then.
-const SEED = { block: 70956182, awake: [[446, "1237436"], [472, "1237438"], [476, "1237437"], [818, "1237439"], [1494, "1237433"]] };
+// [punk number, agent id, block, transaction, woken by]
+const SEED = { block: 70959306, awake: [
+  [1494, "1237433", 70895714, "0xfa36bc01932b7b1c58ba56e72419a61bf13386f6695ef2e5fb68ea2fef0fb486", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
+  [446, "1237436", 70898907, "0xb3173a647d08934d93bc8fed22566210d7af24a5dfa9c0d0acb209e78599431e", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
+  [476, "1237437", 70898987, "0x82921f43ad123df62000753d3879d33c1c854a55f28b0a9700b7bcd7b2fbea4a", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
+  [472, "1237438", 70899042, "0xead04bbdf61d0c9a6fccbebba2934b652c665296490cac9e70ebcf4344dbb6d7", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
+  [818, "1237439", 70899080, "0x162f2f588661b42402f7810a35e52ed34166e8f743196eff0e4838f1e646d1f4", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
+  [243, "1237459", 70957877, "0x13ea9014759a93b6f46d9e5778b949e40a58cfbb7aa792f78c5b3d2111cbe5e5", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
+] };
 const SPAN = 49_000;
-const CACHE = "undeadAwake1";
+const CACHE = "undeadAwake2";
 
 function start() {
   try {
@@ -60,9 +68,9 @@ async function wakesIn(from, to, tries = 3) {
   }
 }
 
-/** Every awake punk: Map(number -> agent id). Throws if any part can't be read, so nobody wakes a punk twice by
+/** Every awake punk: Map(number -> { agent, block, tx, by }). Throws if any part can't be read, so nobody wakes a punk twice by
     accident. If a punk was ever woken twice, its first agent counts. */
-export async function loadAwake() {
+export async function loadWakes() {
   const known = start();
   const latest = Number(await rpc("eth_blockNumber", []));
   const ranges = [];
@@ -70,18 +78,21 @@ export async function loadAwake() {
   const logs = [];
   for (let i = 0; i < ranges.length; i += 4) logs.push(...(await Promise.all(ranges.slice(i, i + 4).map((r) => wakesIn(...r)))).flat());
   const settled = latest - 300; // leave the last 10 minutes to the next read: nodes can be a little behind
-  const map = new Map(known.awake), keep = new Map(known.awake);
+  const map = new Map(known.awake.map((w) => [w[0], w])), keep = new Map(map);
   for (const l of logs) {
     const b = readBound(l);
     if (!b) continue;
-    if (!map.has(b[0])) map.set(...b);
-    if (Number(l.blockNumber) <= settled && !keep.has(b[0])) keep.set(...b);
+    const w = [...b, Number(l.blockNumber), l.transactionHash, "0x" + l.data.slice(-40)];
+    if (!map.has(w[0])) map.set(w[0], w);
+    if (w[2] <= settled && !keep.has(w[0])) keep.set(w[0], w);
   }
   if (!CONFIG.sim && settled > known.block) {
-    try { localStorage.setItem(CACHE, JSON.stringify({ block: settled, awake: [...keep] })); } catch {}
+    try { localStorage.setItem(CACHE, JSON.stringify({ block: settled, awake: [...keep.values()] })); } catch {}
   }
-  return map;
+  return new Map([...map].map(([id, [, agent, block, tx, by]]) => [id, { agent, block, tx, by }]));
 }
+/** Map(number -> agent id) */
+export const loadAwake = async () => new Map([...await loadWakes()].map(([id, w]) => [id, w.agent]));
 
 // ------------------------------------------------------------------ the agent's file
 export function fileToURI(file) {

@@ -11,7 +11,7 @@ import os
 
 ROOT = os.path.join("tools", "undead-punks")
 SITE = "https://edonchain.art/tools/undead-punks"
-VERSION = "1"  # bump when punk.js or punk.css change, so browsers load the new files
+VERSION = "2"  # bump when punk.js or punk.css change, so browsers load the new files
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -70,11 +70,13 @@ PAGE = """<!doctype html>
       <div class="rows">
         <div class="r"><span>Status</span><b id="status">…</b></div>
         <div class="r" id="causeRow" hidden><span>Cause Of Death</span><b id="cause"></b></div>
+        <div class="r" id="agentRow" hidden><span>AI agent</span><b class="on" id="agent"></b></div>
         <div class="r"><span>Token</span><span id="token">…</span></div>
         <div class="r"><span>Owner</span><span id="owner">…</span></div>
       </div>
       <div class="acts">
         <a class="btn" id="claimBtn" href="../../" hidden>Claim fully onchain</a>
+        <a class="btn" id="talk" target="_blank" rel="noopener" hidden>Talk to it ↗</a>
         <a class="btn ghost" id="os" target="_blank" rel="noopener">OpenSea ↗</a>
         <a class="btn ghost" id="scan" target="_blank" rel="noopener">Basescan ↗</a>
       </div>
@@ -83,7 +85,7 @@ PAGE = """<!doctype html>
 
   <section class="blk">
     <h2 class="sec">Onchain history</h2>
-    <p class="lead">Every mint, transfer, sale and claim of this punk on Base, newest first.</p>
+    <p class="lead">Every mint, transfer, sale, claim and awakening of this punk on Base, newest first.</p>
     <div class="hist-wrap">
       <table class="hist">
         <thead><tr><th>Type</th><th>From</th><th>To</th><th>Amount</th><th>Date</th><th class="opt">Txn</th></tr></thead>

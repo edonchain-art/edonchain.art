@@ -14,7 +14,7 @@ import { CONFIG } from "./config.js?v=3";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
-import { loadAwake, readBound, newFile, withText, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=2";
+import { loadAwake, readBound, newFile, withText, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=3";
 import { storyOf } from "./agent-stories.js?v=1";
 
 // ------------------------------------------------------------------ chain
