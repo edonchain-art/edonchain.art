@@ -14,7 +14,7 @@ import { CONFIG } from "./config.js?v=3";
 import { createWallet, walletErrorText } from "../../assets/wallet.js";
 import { displayName } from "../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
-import { loadAwake, readBound, newFile, withText, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=1";
+import { loadAwake, readBound, newFile, withText, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=2";
 import { storyOf } from "./agent-stories.js?v=1";
 
 // ------------------------------------------------------------------ chain
@@ -761,8 +761,10 @@ addEventListener("resize", () => setZoom(zoom));
     $("count").textContent = "Couldn't reach Base.";
   }
   updateMine();
-  refreshAwake().catch((e) => console.warn("awake list:", e.message));
-  setInterval(() => { if (!S.busy && !document.hidden) refreshAwake().catch(() => {}); }, 120_000);
+  (async function pollAwake() { // every 2 minutes, or 15 seconds after a failed read
+    if (!S.busy && !document.hidden) await refreshAwake().catch((e) => console.warn("awake list:", e.message));
+    setTimeout(pollAwake, S.awakeOk ? 120_000 : 15_000);
+  })();
   setInterval(() => { if (!S.busy && CONFIG.PORTAL) refreshClaimed().catch(() => {}); }, 30_000); // the wall updates live
   window.__undeadBooted = true;
 })();

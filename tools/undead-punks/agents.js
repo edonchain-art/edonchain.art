@@ -12,7 +12,6 @@ export const registryAbi = parseAbi(["function tokenURI(uint256) view returns (s
 export const MAX_TEXT = 4000;
 
 const TOPIC = "0x1cb39fc13e08b8994b5bc1afdfe2cc88d223e5e855bfafa4b959fcdf8025664c"; // AgentBound
-const FIRST_BLOCK = 70895000; // just before the first Undead Punk woke up
 const word = (hex) => "0x" + hex.slice(2).toLowerCase().padStart(64, "0");
 const BOUND = word(CONFIG.UNDEAD);
 const ERC721 = word("0x0");
@@ -37,25 +36,50 @@ async function rpc(method, params) {
   return j.result;
 }
 
-/** Every awake punk: Map(number -> agent id). Full history from Blockscout, the last few hours straight from a Base
-    node (Blockscout can lag). Throws if either can't be read, so nobody wakes a punk twice by accident. */
-export async function loadAwake() {
-  const logs = [];
-  for (let from = FIRST_BLOCK, page = 0; page < 10; page++) {
-    const j = await fetch(`https://base.blockscout.com/api?module=logs&action=getLogs&fromBlock=${from}&toBlock=latest` +
-      `&address=${CONFIG.ADAPTER}&topic0=${TOPIC}&topic3=${BOUND}&topic0_3_opr=and`).then((r) => r.json());
-    if (!Array.isArray(j.result)) throw new Error("awake list: " + j.message);
-    logs.push(...j.result);
-    if (j.result.length < 1000) break;
-    from = Number(j.result[j.result.length - 1].blockNumber);
+// The awake list up to SEED.block, shipped with the page. Newer wakes are read from a Base node, at most 50,000 blocks
+// per request (about a day), and each browser remembers how far it got. Refresh the seed now and then.
+const SEED = { block: 70956182, awake: [[446, "1237436"], [472, "1237438"], [476, "1237437"], [818, "1237439"], [1494, "1237433"]] };
+const SPAN = 49_000;
+const CACHE = "undeadAwake1";
+
+function start() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE));
+    if (!CONFIG.sim && c.block > SEED.block && Array.isArray(c.awake)) return c;
+  } catch {}
+  return SEED;
+}
+
+async function wakesIn(from, to, tries = 3) {
+  try {
+    return await rpc("eth_getLogs", [{ address: CONFIG.ADAPTER, fromBlock: "0x" + from.toString(16), toBlock: to ? "0x" + to.toString(16) : "latest", topics: [TOPIC, null, ERC721, BOUND] }]);
+  } catch (e) {
+    if (tries <= 1) throw e;
+    await new Promise((r) => setTimeout(r, 800));
+    return wakesIn(from, to, tries - 1);
   }
+}
+
+/** Every awake punk: Map(number -> agent id). Throws if any part can't be read, so nobody wakes a punk twice by
+    accident. If a punk was ever woken twice, its first agent counts. */
+export async function loadAwake() {
+  const known = start();
   const latest = Number(await rpc("eth_blockNumber", []));
-  logs.push(...await rpc("eth_getLogs", [{
-    address: CONFIG.ADAPTER, fromBlock: "0x" + (latest - 9000).toString(16), toBlock: "latest", topics: [TOPIC, null, ERC721, BOUND],
-  }]));
-  const map = new Map();
-  // if a punk was ever woken twice, its first agent counts (the lowest number)
-  for (const b of logs.map(readBound)) if (b && (!map.has(b[0]) || BigInt(b[1]) < BigInt(map.get(b[0])))) map.set(...b);
+  const ranges = [];
+  for (let from = known.block + 1; from <= latest; from += SPAN) ranges.push([from, from + SPAN > latest ? 0 : from + SPAN - 1]); // 0 = up to the newest
+  const logs = [];
+  for (let i = 0; i < ranges.length; i += 4) logs.push(...(await Promise.all(ranges.slice(i, i + 4).map((r) => wakesIn(...r)))).flat());
+  const settled = latest - 300; // leave the last 10 minutes to the next read: nodes can be a little behind
+  const map = new Map(known.awake), keep = new Map(known.awake);
+  for (const l of logs) {
+    const b = readBound(l);
+    if (!b) continue;
+    if (!map.has(b[0])) map.set(...b);
+    if (Number(l.blockNumber) <= settled && !keep.has(b[0])) keep.set(...b);
+  }
+  if (!CONFIG.sim && settled > known.block) {
+    try { localStorage.setItem(CACHE, JSON.stringify({ block: settled, awake: [...keep] })); } catch {}
+  }
   return map;
 }
 
