@@ -12,6 +12,7 @@
 // Usage:
 //   const w = createWallet({ chain, signIn: false, verify, onChange });
 //   button.onclick = (e) => w.open(e.currentTarget);
+//   w.restore() when the page is ready: silently reconnects the wallet used last time (no popup, not for signIn).
 //   w.provider / w.address once connected; onChange(address|null) on connect/disconnect.
 
 const discovered = []; // { info: { uuid, name, icon, rdns }, provider }
@@ -63,6 +64,12 @@ export function walletErrorText(err) {
   if (code === -32002) return "Your wallet already has a request open. Open the wallet to finish or close it, then try again.";
   return (err && (err.shortMessage || err.message)) || "Couldn't connect the wallet. Please try again.";
 }
+
+// The wallet used last time (its name only, never an address or a key), so moving between pages keeps the connection.
+const LAST = "edWallet";
+const walletKey = (info) => info.rdns || info.name;
+const remember = (info) => { try { info ? localStorage.setItem(LAST, walletKey(info)) : localStorage.removeItem(LAST); } catch {} };
+const lastWallet = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 
 export function createWallet({ chain, signIn = false, verify, onChange = () => {} }) {
   const chainHex = "0x" + chain.id.toString(16);
@@ -116,6 +123,11 @@ export function createWallet({ chain, signIn = false, verify, onChange = () => {
       }
     }
 
+    remember(info);
+    use(provider, info, address);
+  }
+
+  function use(provider, info, address) {
     state.provider = provider;
     state.address = address;
     state.info = info;
@@ -130,6 +142,22 @@ export function createWallet({ chain, signIn = false, verify, onChange = () => {
       });
     }
     onChange(state.address, {});
+  }
+
+  /** Reconnect the last wallet if it still shares an account with this site. eth_accounts never opens a popup; the
+      chain is checked later, before a transaction. */
+  async function restore() {
+    const last = signIn ? null : lastWallet();
+    for (let i = 0; last && i < 12; i++) { // wallets can take a moment to announce themselves
+      if (state.address) return;
+      const entry = availableProviders().find((w) => walletKey(w.info) === last);
+      if (entry) {
+        const accounts = await entry.provider.request({ method: "eth_accounts" }).catch(() => []);
+        if (accounts?.length && !state.address && lastWallet() === last) use(entry.provider, entry.info, accounts[0]);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 250));
+    }
   }
 
   function disconnect() {
@@ -199,7 +227,7 @@ export function createWallet({ chain, signIn = false, verify, onChange = () => {
     if (state.address) {
       note(`Connected${state.info?.name ? " with " + state.info.name : ""}: ${state.address.slice(0, 6)}…${state.address.slice(-4)}`);
       const d = item("button", "Disconnect");
-      d.addEventListener("click", () => { closePicker(); disconnect(); });
+      d.addEventListener("click", () => { closePicker(); remember(null); disconnect(); });
       menu.appendChild(d);
       if (providers.length > 1) note("Or switch wallet:");
     } else if (providers.length === 0) {
@@ -238,7 +266,8 @@ export function createWallet({ chain, signIn = false, verify, onChange = () => {
 
   return {
     open,
-    disconnect,
+    restore,
+    disconnect: () => { remember(null); disconnect(); },
     ensureChain: () => state.provider && ensureChain(state.provider),
     get provider() { return state.provider; },
     get address() { return state.address; },

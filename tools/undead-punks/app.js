@@ -11,7 +11,7 @@ import {
   isAddress,
 } from "../../assets/vendor/viem-2.21.54.js";
 import { CONFIG } from "./config.js?v=3";
-import { createWallet, walletErrorText } from "../../assets/wallet.js";
+import { createWallet, walletErrorText } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
 import { loadAwake, readBound, newFile, withText, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=3";
@@ -761,6 +761,7 @@ addEventListener("resize", () => setZoom(zoom));
     $("count").textContent = "Couldn't reach Base.";
   }
   updateMine();
+  if (!CONFIG.sim) wallet.restore().catch(() => {}); // coming back from a punk's page: same wallet, no popup
   (async function pollAwake() { // every 2 minutes, or 15 seconds after a failed read
     if (!S.busy && !document.hidden) await refreshAwake().catch((e) => console.warn("awake list:", e.message));
     setTimeout(pollAwake, S.awakeOk ? 120_000 : 15_000);
