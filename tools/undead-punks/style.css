@@ -166,9 +166,13 @@ dialog::backdrop { background: rgba(255, 255, 255, .82); }
 .w-head img { width: 96px; height: 96px; image-rendering: pixelated; border: 1px solid var(--line); flex: none; }
 .w-head h3 { font: 600 24px var(--head); margin: 0 0 6px; }
 .w-head p { margin: 0; font-size: 13px; line-height: 1.5; }
-#wText { width: 100%; height: min(300px, 38vh); resize: vertical; font: 13px/1.6 var(--mono); padding: 12px; border: 2px solid var(--ink); border-radius: 0; color: var(--ink); background: #fff; }
-#wText:focus { border-color: var(--blue); outline: none; }
-#wText:disabled { color: var(--muted); }
+.w-form { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; max-height: min(430px, 48vh); overflow-y: auto; padding-right: 6px; }
+.w-form label { display: block; font: 600 12px var(--mono); }
+.w-form label span { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.w-form input, .w-form textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: 13px/1.55 var(--mono); padding: 8px 10px; border: 2px solid var(--ink); border-radius: 0; color: var(--ink); background: #fff; resize: vertical; }
+.w-form input:focus, .w-form textarea:focus { border-color: var(--blue); outline: none; }
+.w-form:disabled input, .w-form:disabled textarea { color: var(--muted); }
+#mWalletNote { margin: 10px 0 0; line-height: 1.5; }
 .w-sub { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 4px; min-height: 26px; }
 .w-link { font: 12px var(--mono); background: none; border: 0; padding: 4px 0; text-decoration: underline; cursor: pointer; color: var(--ink); }
 #wCount.over { color: #c62828; }

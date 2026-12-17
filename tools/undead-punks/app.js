@@ -14,8 +14,9 @@ import { CONFIG } from "./config.js?v=3";
 import { createWallet, walletErrorText } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
-import { loadAwake, readBound, newFile, withText, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=3";
-import { storyOf } from "./agent-stories.js?v=1";
+import { loadAwake, readBound, newFile, withNumber, withWallet, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=4";
+import { suggest, partsOf, describe, withPersona, lines } from "./persona.js?v=1";
+import { accountOf, readAccount, createTx, withdrawTx } from "./account.js?v=1";
 
 // ------------------------------------------------------------------ chain
 const undeadAbi = parseAbi([
@@ -461,24 +462,72 @@ function showAgent(id, you) {
   b.textContent = agent ? "Edit personality" : "Wake as AI agent";
   b.disabled = S.busy || (!agent && !S.awakeOk);
   b.onclick = () => { $("modal").close(); openWake(id); };
+  showWallet(id, you, !!agent);
 }
 
-// The wake / edit window. W.file = the agent's file onchain now (null when the punk isn't awake).
-const W = { run: 0, id: 0, agent: null, base: null, file: null, ready: false };
+/** The punk's own wallet: its address and balance for everyone; create and withdraw for the holder. */
+async function showWallet(id, you, awake) {
+  for (const x of ["mWalletRow", "mMake", "mTake", "mWalletNote"]) $(x).hidden = true;
+  if (!awake) return;
+  const run = (showWallet.run = (showWallet.run || 0) + 1);
+  let a;
+  try { a = await readAccount(pub, id); } catch (e) { console.warn("wallet:", e.message); return; }
+  if (run !== showWallet.run || S.modalId !== id) return;
+  const eth = Number(a.wei / 10n ** 9n) / 1e9;
+  $("mWallet").innerHTML = `<a href="${CONFIG.explorer}/address/${a.address}" target="_blank" rel="noopener">${short(a.address)}</a> · ` +
+    (a.ready || a.wei ? `${eth.toLocaleString("en-US", { maximumFractionDigits: 6 })} ETH` : "not created yet");
+  $("mWalletRow").hidden = false;
+  $("mWalletNote").hidden = !you;
+  $("mMake").hidden = !you || a.ready;
+  $("mTake").hidden = !you || !a.ready || !a.wei;
+  $("mMake").disabled = $("mTake").disabled = S.busy;
+  $("mMake").onclick = () => walletTx(id, "Create its wallet", (x) => (x.ready ? null : createTx(id, x)), `Undead Punk #${id} has its own wallet.`);
+  $("mTake").onclick = () => walletTx(id, "Withdraw", (x) => (x.wei ? withdrawTx(x, S.account) : null), "The ETH is back in your wallet.");
+}
+
+async function walletTx(id, label, make, done) {
+  if (S.busy) return;
+  const here = () => S.modalId === id && $("modal").open;
+  S.busy = true;
+  $("mMake").disabled = $("mTake").disabled = $("mWake").disabled = true;
+  updateMine();
+  let text = done, kind = "good";
+  try {
+    const owner = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(newIdOf(id))] });
+    if (getAddress(owner) !== S.account) throw new Error("This wallet doesn't hold that Undead Punk anymore.");
+    const tx = make(await readAccount(pub, id)); // read again: someone else may have created it
+    if (tx) await sendAndWait(tx, $("mOut"), label);
+  } catch (e) {
+    console.error(e);
+    text = errText(e); kind = "bad";
+  }
+  S.busy = false;
+  updateMine();
+  const out = here() ? $("mOut") : $("out");
+  out.className = `note ${kind}`; out.textContent = text;
+  if (here()) showAgent(id, true);
+}
+
+// The wake / edit window. W.saved = the text onchain now (null when the punk isn't awake).
+const W = { run: 0, id: 0, agent: null, base: null, saved: null, account: null, ready: false };
+const FORM = ["pTag", "pHi", "pStory", "pTraits", "pStyle", "pQuirks", "pKnow"];
+const readForm = () => ({ tagline: $("pTag").value.trim(), greeting: $("pHi").value.trim(), backstory: $("pStory").value.trim(), personalityTraits: lines($("pTraits").value),
+  communicationStyle: $("pStyle").value.trim(), quirks: lines($("pQuirks").value), knowledge: $("pKnow").value.trim() });
+const fillForm = (p) => { const v = p ? [p.tagline, p.greeting, p.backstory, p.personalityTraits.join("\n"), p.communicationStyle, p.quirks.join("\n"), p.knowledge] : []; FORM.forEach((k, i) => ($(k).value = v[i] || "")); };
 const say = (text, kind = "") => { $("wOut").className = `note ${kind}`; $("wOut").textContent = text; };
 
 function wakeReady() {
-  const text = $("wText").value.trim(), n = W.ready ? text.length : 0;
+  const p = readForm(), text = describe(p), n = W.ready && p.backstory ? text.length : 0;
   $("wCount").textContent = W.ready ? `${fmt(n)} of ${fmt(MAX_TEXT)} characters` : "";
   $("wCount").classList.toggle("over", n > MAX_TEXT);
-  const same = W.file && text === W.file.description;
+  const same = W.saved !== null && text === W.saved;
   $("wGo").disabled = S.busy || !n || n > MAX_TEXT || same || (!W.agent && !$("wAck").checked);
 }
 
 async function openWake(id) {
   const run = ++W.run;
   const agent = S.awake.get(id) || null;
-  Object.assign(W, { id, agent, base: null, file: null, ready: false });
+  Object.assign(W, { id, agent, base: null, saved: null, account: null, ready: false });
   $("wTitle").textContent = agent ? `Edit Undead Punk #${id}` : `Wake Undead Punk #${id}`;
   $("wIntro").textContent = agent
     ? "This is what your punk knows and how it talks. Change anything, then save it onchain."
@@ -489,31 +538,33 @@ async function openWake(id) {
   $("wGo").hidden = false;
   $("wTalk").hidden = true;
   $("wStory").hidden = true;
-  $("wText").value = "Loading…";
-  $("wText").disabled = true;
+  fillForm(null);
+  $("wForm").disabled = true;
   $("wImg").removeAttribute("src");
-  say("");
+  say("Reading this punk…");
   wakeReady();
   if (!$("wake").open) $("wake").showModal();
   try {
     const d = await dataOf(id);
     const cause = await pub.readContract({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(newIdOf(id))] });
+    const account = await accountOf(pub, id);
     const uri = agent && await pub.readContract({ address: CONFIG.REGISTRY, abi: registryAbi, functionName: "tokenURI", args: [BigInt(agent)] });
     if (run !== W.run) return;
     const attrs = decodeTraits(d.traits).attrs;
-    const fresh = newFile(id, attrs, cause, storyOf(id, attrs, cause));
-    W.file = uri ? uriToFile(uri) : null;
-    W.base = W.file || fresh;
+    const fresh = suggest(id, attrs, cause), file = uri ? uriToFile(uri) : null;
+    W.base = file || newFile(id, attrs, cause);
+    W.saved = file ? file.description : null;
+    W.account = account;
     W.ready = true;
     $("wImg").src = svgUrl(punkSVG(d.art));
-    $("wText").value = W.base.description;
-    $("wText").disabled = false;
+    fillForm(file ? partsOf(file, fresh) : fresh);
+    $("wForm").disabled = false;
+    say(file && !Array.isArray(file.personalityTraits) ? "Your punk's story is kept. The new parts are suggestions, so change what you like, then save." : "");
     $("wStory").hidden = false;
-    $("wStory").onclick = () => { if (!$("wText").disabled) { $("wText").value = fresh.description; wakeReady(); } };
+    $("wStory").onclick = () => { if (!$("wForm").disabled) { fillForm(fresh); wakeReady(); } };
   } catch (e) {
     if (run !== W.run) return;
     console.error(e);
-    $("wText").value = "";
     say("Couldn't read this punk from Base. Close this and try again.", "bad");
   }
   wakeReady();
@@ -521,11 +572,11 @@ async function openWake(id) {
 
 async function doWake() {
   if (S.busy || !W.ready) return;
-  const { run, id, agent, base } = W, text = $("wText").value;
+  const { run, id, agent, base, account } = W, parts = readForm();
   const here = () => run === W.run; // the window is still open on this punk
   S.busy = true;
   updateMine(); wakeReady();
-  $("wText").disabled = true;
+  $("wForm").disabled = true;
   try {
     const owner = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(newIdOf(id))] });
     if (getAddress(owner) !== S.account) throw new Error("This wallet doesn't hold that Undead Punk anymore.");
@@ -534,7 +585,8 @@ async function doWake() {
       try { await refreshAwake(); } catch { throw new Error("Couldn't check whether this punk is already awake. Try again in a minute."); }
       if (S.awake.has(id)) throw new Error("This punk is already awake. Close this and open it again to edit it.");
     }
-    const data = agent ? editData(agent, withText(base, text, agent)) : wakeData(id, { ...base, description: text.trim() });
+    const file = withWallet(withPersona(base, parts), account);
+    const data = agent ? editData(agent, withNumber(file, agent)) : wakeData(id, file);
     const rc = await sendAndWait({ to: CONFIG.ADAPTER, data }, $("wOut"), agent ? "Save" : `Wake Undead Punk #${id}`);
     if (!agent) {
       const b = rc.logs.map(readBound).find((x) => x && x[0] === id);
@@ -551,7 +603,7 @@ async function doWake() {
     }
   } catch (e) {
     console.error(e);
-    if (here()) { $("wText").disabled = false; say(errText(e), "bad"); }
+    if (here()) { $("wForm").disabled = false; say(errText(e), "bad"); }
     else { $("out").className = "note bad"; $("out").textContent = errText(e); }
   } finally {
     S.busy = false;
@@ -686,7 +738,7 @@ $("mTraits").addEventListener("click", (e) => {
   $("search").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").close(); });
-$("wText").addEventListener("input", wakeReady);
+$("wForm").addEventListener("input", wakeReady);
 $("wAck").onchange = wakeReady;
 $("wGo").onclick = doWake;
 $("wClose").onclick = () => $("wake").close();

@@ -20,7 +20,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../../../../favicon-32.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../../style.css?v=9">
-<link rel="stylesheet" href="../punk.css?v=2">
+<link rel="stylesheet" href="../punk.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -56,6 +56,7 @@
         <div class="r"><span>Status</span><b id="status">…</b></div>
         <div class="r" id="causeRow" hidden><span>Cause Of Death</span><b id="cause"></b></div>
         <div class="r" id="agentRow" hidden><span>AI agent</span><b class="on" id="agent"></b></div>
+        <div class="r" id="walletRow" hidden><span>Its wallet</span><span id="wallet"></span></div>
         <div class="r"><span>Token</span><span id="token">…</span></div>
         <div class="r"><span>Owner</span><span id="owner">…</span></div>
       </div>
@@ -67,6 +68,12 @@
       </div>
     </div>
   </div>
+
+  <section class="blk" id="personaSec" hidden>
+    <h2 class="sec">Personality</h2>
+    <p class="lead">Written by its holder and saved onchain. AI chats play this punk from it.</p>
+    <div class="persona" id="persona"></div>
+  </section>
 
   <section class="blk">
     <h2 class="sec">Onchain history</h2>
@@ -80,6 +87,6 @@
   </section>
 </main>
 
-<script type="module" src="../punk.js?v=2"></script>
+<script type="module" src="../punk.js?v=3"></script>
 </body>
 </html>

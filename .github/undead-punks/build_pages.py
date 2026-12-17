@@ -11,7 +11,7 @@ import os
 
 ROOT = os.path.join("tools", "undead-punks")
 SITE = "https://edonchain.art/tools/undead-punks"
-VERSION = "2"  # bump when punk.js or punk.css change, so browsers load the new files
+VERSION = "3"  # bump when punk.js or punk.css change, so browsers load the new files
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -71,6 +71,7 @@ PAGE = """<!doctype html>
         <div class="r"><span>Status</span><b id="status">…</b></div>
         <div class="r" id="causeRow" hidden><span>Cause Of Death</span><b id="cause"></b></div>
         <div class="r" id="agentRow" hidden><span>AI agent</span><b class="on" id="agent"></b></div>
+        <div class="r" id="walletRow" hidden><span>Its wallet</span><span id="wallet"></span></div>
         <div class="r"><span>Token</span><span id="token">…</span></div>
         <div class="r"><span>Owner</span><span id="owner">…</span></div>
       </div>
@@ -82,6 +83,12 @@ PAGE = """<!doctype html>
       </div>
     </div>
   </div>
+
+  <section class="blk" id="personaSec" hidden>
+    <h2 class="sec">Personality</h2>
+    <p class="lead">Written by its holder and saved onchain. AI chats play this punk from it.</p>
+    <div class="persona" id="persona"></div>
+  </section>
 
   <section class="blk">
     <h2 class="sec">Onchain history</h2>

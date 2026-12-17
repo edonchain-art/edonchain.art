@@ -40,3 +40,13 @@ section.blk { margin-top: 44px; }
   h1.pname { font-size: 32px; }
   .hist .opt { display: none; }
 }
+
+/* an awake punk's personality, read from its agent file */
+.persona { border: 2px solid var(--ink); padding: 20px 22px; overflow-wrap: anywhere; }
+.persona p { margin: 0; font-size: 14px; line-height: 1.65; }
+.persona .p-tag { font: 600 20px/1.3 var(--head); }
+.persona .p-hi { margin-top: 8px; color: var(--blue); font-weight: 600; }
+.persona h3 { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 20px 0 6px; }
+.p-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.p-tags span { border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; }
+.persona ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.65; }

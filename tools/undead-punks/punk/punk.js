@@ -1,7 +1,9 @@
 // A page per Undead Punk: art, attributes, status and the full onchain history, read live.
 import { createPublicClient, http, parseAbi, getAddress, formatEther } from "../../../assets/vendor/viem-2.21.54.js";
 import { CONFIG } from "../config.js?v=3";
-import { loadWakes, talkUrl } from "../agents.js?v=3";
+import { loadWakes, talkUrl, uriToFile, registryAbi } from "../agents.js?v=4";
+import { partsOf } from "../persona.js?v=1";
+import { readAccount } from "../account.js?v=1";
 import { displayName } from "../../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits } from "../render.js?v=3";
 
@@ -85,6 +87,23 @@ if (wake) {
   $("agentRow").hidden = false;
   $("talk").href = talkUrl(id);
   $("talk").hidden = false;
+  readAccount(pub, id).then((a) => {
+    const eth = Number(a.wei / 10n ** 9n) / 1e9;
+    $("wallet").innerHTML = `<a href="${CONFIG.explorer}/address/${a.address}" target="_blank" rel="noopener">${short(a.address)}</a> · ` +
+      (a.ready || a.wei ? `${eth.toLocaleString("en-US", { maximumFractionDigits: 6 })} ETH` : "not created yet");
+    $("walletRow").hidden = false;
+  }).catch((e) => console.warn("wallet:", e.message));
+  pub.readContract({ address: CONFIG.REGISTRY, abi: registryAbi, functionName: "tokenURI", args: [BigInt(wake.agent)] }).then((uri) => {
+    const f = uriToFile(uri);
+    if (!f) return;
+    const p = partsOf(f);
+    $("persona").innerHTML = (p.tagline ? `<p class="p-tag">${esc(p.tagline)}</p>` : "") + (p.greeting ? `<p class="p-hi">“${esc(p.greeting)}”</p>` : "") +
+      (p.backstory ? `<h3>Backstory</h3><p>${esc(p.backstory)}</p>` : "") +
+      (p.personalityTraits.length ? `<h3>Personality</h3><div class="p-tags">${p.personalityTraits.map((x) => `<span>${esc(x)}</span>`).join("")}</div>` : "") +
+      (p.communicationStyle ? `<h3>How it talks</h3><p>${esc(p.communicationStyle)}</p>` : "") +
+      (p.quirks.length ? `<h3>Quirks</h3><ul>${p.quirks.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+    $("personaSec").hidden = false;
+  }).catch((e) => console.warn("persona:", e.message));
 }
 
 // ---------------- history (Blockscout: transfers of the old token #N and the onchain token #1,000,000+N)

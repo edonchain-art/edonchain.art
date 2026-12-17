@@ -111,11 +111,11 @@ export function uriToFile(uri) {
   } catch { return null; }
 }
 
-export function newFile(id, attrs, cause, text) {
+export function newFile(id, attrs, cause) {
   return {
     type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
     name: `Undead Punk #${id}`,
-    description: text.trim(),
+    description: "",
     image: `https://${CONFIG.RENDERER.toLowerCase()}.base.w3link.io/${CONFIG.OFFSET + id}.svg`,
     services: [{ name: "web", endpoint: `https://edonchain.art/tools/undead-punks/punk/${id}/` }],
     x402Support: false,
@@ -125,11 +125,16 @@ export function newFile(id, attrs, cause, text) {
   };
 }
 
-/** The file with new text, and the agent's own number (not known yet when a punk wakes). */
-export const withText = (file, text, agentId) => ({
+/** The file with the agent's own number (not known yet when a punk wakes). */
+export const withNumber = (file, agentId) => ({
   ...file,
-  description: text.trim(),
   registrations: [{ agentId: Number(agentId), agentRegistry: `eip155:${CONFIG.chainId}:${CONFIG.REGISTRY}` }],
+});
+
+/** The file with the punk's own wallet address listed. */
+export const withWallet = (file, address) => ({
+  ...file,
+  services: [...(Array.isArray(file.services) ? file.services : []).filter((s) => s?.name !== "agentWallet"), { name: "agentWallet", endpoint: `eip155:${CONFIG.chainId}:${address}` }],
 });
 
 export const wakeData = (id, file) =>
