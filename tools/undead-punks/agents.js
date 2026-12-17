@@ -1,7 +1,7 @@
 // Undead Punks as AI agents (ERC-8217): the punk's holder registers an ERC-8004 agent through the shared adapter on
 // Base, tied for good to the punk's token. Whoever holds the punk controls the agent. Its file is stored onchain.
 import { encodeFunctionData, decodeEventLog, parseAbi } from "../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "./config.js?v=3";
+import { CONFIG } from "./config.js?v=4";
 
 export const adapterAbi = parseAbi([
   "function register(uint8 standard, address boundAddress, uint256 tokenId, string agentURI) returns (uint256 agentId)",
@@ -130,6 +130,9 @@ export const withNumber = (file, agentId) => ({
   ...file,
   registrations: [{ agentId: Number(agentId), agentRegistry: `eip155:${CONFIG.chainId}:${CONFIG.REGISTRY}` }],
 });
+
+/** The agent's name: "Undead Punk #504", or "Undead Punk #504 - Fang" when the punk has an official name. */
+export const withName = (file, id, nick) => ({ ...file, name: `Undead Punk #${id}${nick ? ` - ${nick}` : ""}` });
 
 /** The file with the punk's own wallet address listed. */
 export const withWallet = (file, address) => ({

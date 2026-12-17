@@ -10,6 +10,7 @@ export const CONFIG = {
   RENDERER: "0xc9d324f6b44007aadaa719d37631379a82efb026", // UndeadRenderer
   ADAPTER: "0x270d25D2c59A8bcA1B0f40ad95fF7806c0025c27", // ERC-8217 adapter (shared, not ours): wakes a punk as an AI agent
   REGISTRY: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432", // ERC-8004 agent registry
+  NAMES: "0x764B49FEB8BdB8a160f3108D8815F6fEB1424BDE", // UndeadNames: official punk names (empty = naming is off)
   logsRpc: "https://base-rpc.publicnode.com", // for recent wakes (mainnet.base.org refuses log searches)
   ROOT: "0xd6062506d5d1a7d74da2469f7cfab5d6c4defa7b8e1d92561094f149256c153f", // the data in data/ (must match the portal)
   OFFSET: 1_000_000,
@@ -26,6 +27,8 @@ if (LOCAL) {
   if (q.get("rpc")) CONFIG.rpc = CONFIG.logsRpc = q.get("rpc");
   if (q.get("portal")) CONFIG.PORTAL = q.get("portal");
   if (q.get("renderer")) CONFIG.RENDERER = q.get("renderer");
+  if (q.get("names")) CONFIG.NAMES = q.get("names");
+  if (q.get("logs")) CONFIG.logsRpc = q.get("logs");
   if (q.get("sim") === "1") CONFIG.sim = true;
   if (q.get("chain")) {
     CONFIG.chainId = Number(q.get("chain"));

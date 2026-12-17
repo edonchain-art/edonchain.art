@@ -1,9 +1,10 @@
 // A page per Undead Punk: art, attributes, status and the full onchain history, read live.
 import { createPublicClient, http, parseAbi, getAddress, formatEther } from "../../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "../config.js?v=3";
-import { loadWakes, talkUrl, uriToFile, registryAbi } from "../agents.js?v=4";
-import { partsOf } from "../persona.js?v=1";
-import { readAccount } from "../account.js?v=1";
+import { CONFIG } from "../config.js?v=4";
+import { loadWakes, talkUrl, uriToFile, registryAbi } from "../agents.js?v=5";
+import { partsOf } from "../persona.js?v=2";
+import { readAccount } from "../account.js?v=2";
+import { nameOf } from "../nicknames.js?v=1";
 import { displayName } from "../../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits } from "../render.js?v=3";
 
@@ -76,6 +77,7 @@ $("owner").innerHTML = owner ? who(owner) : "—";
 $("os").href = CONFIG.opensea(tokenId);
 $("scan").href = `${CONFIG.explorer}/nft/${CONFIG.UNDEAD}/${tokenId}`;
 $("claimBtn").hidden = claimed;
+if (claimed) nameOf(pub, id).then((n) => { if (n) $("pname").textContent = `Undead Punk ${id} · ${n}`; }).catch((e) => console.warn("name:", e.message));
 fillNames();
 if (claimed) pub.readContract({ address: CONFIG.RENDERER, abi: rabi, functionName: "causeOf", args: [BigInt(newId)] })
   .then((c) => { $("cause").textContent = c; $("causeRow").hidden = false; }).catch(() => {});

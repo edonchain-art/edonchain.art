@@ -1,7 +1,7 @@
 // Every punk has its own wallet address (an ERC-6551 account, Tokenbound v0.3.1). Whoever holds the punk controls it, and
 // it goes with the punk when it's sold. The address is fixed by the punk itself, so it's the same one other sites show.
 import { encodeFunctionData, parseAbi } from "../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "./config.js?v=3";
+import { CONFIG } from "./config.js?v=4";
 
 const REGISTRY = "0x000000006551c19487814612e58FE06813775758";   // the ERC-6551 registry (same on every chain)
 const PROXY = "0x55266d75D1a14E4572138116aF39863Ed6596E7F";      // Tokenbound account

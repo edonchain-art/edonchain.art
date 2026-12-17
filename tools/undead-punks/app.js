@@ -8,15 +8,16 @@ import {
   parseEther,
   encodeFunctionData,
   getAddress,
-  isAddress,
+  isAddress, formatEther,
 } from "../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "./config.js?v=3";
+import { CONFIG } from "./config.js?v=4";
 import { createWallet, walletErrorText } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
-import { loadAwake, readBound, newFile, withNumber, withWallet, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=4";
-import { suggest, partsOf, describe, withPersona, lines } from "./persona.js?v=1";
-import { accountOf, readAccount, createTx, withdrawTx } from "./account.js?v=1";
+import { loadAwake, readBound, newFile, withName, withNumber, withWallet, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=5";
+import { suggest, partsOf, describe, withPersona, lines } from "./persona.js?v=2";
+import { namesOn, loadNames, nameOf, priceNow, takenBy, usd, badName, setNameTx, removeNameTx } from "./nicknames.js?v=1";
+import { accountOf, readAccount, createTx, withdrawTx } from "./account.js?v=2";
 
 // ------------------------------------------------------------------ chain
 const undeadAbi = parseAbi([
@@ -73,7 +74,7 @@ const dataOf = (id) => {
 
 // ------------------------------------------------------------------ state
 const S = { account: null, owner: null, open: false, paused: false, claimed: new Set(), mine: [], minBlock: 0n, busy: false, filter: "all", modalId: null,
-  awake: new Map(), awakeOk: false, woken: new Map() }; // awake: punk -> agent id; woken: the ones woken on this page
+  awake: new Map(), awakeOk: false, woken: new Map(), names: new Map() }; // awake: punk -> agent id; woken: the ones woken on this page
 
 const wallet = createWallet({
   chain: { id: CONFIG.chainId, name: CONFIG.chainName, rpc: CONFIG.rpc, explorer: CONFIG.explorer },
@@ -94,19 +95,19 @@ async function setAccount(addr) {
 }
 
 // ------------------------------------------------------------------ transactions
-async function send({ to, data }) {
+async function send({ to, data, value = 0n }) {
   if (!S.account) throw new Error("Connect a wallet first.");
   if (CONFIG.sim) {
     await pub.request({ method: "anvil_impersonateAccount", params: [S.account] });
-    return pub.request({ method: "eth_sendTransaction", params: [{ from: S.account, to, data }] });
+    return pub.request({ method: "eth_sendTransaction", params: [{ from: S.account, to, data, value: `0x${value.toString(16)}` }] });
   }
   await wallet.ensureChain();
   const wc = createWalletClient({ chain, transport: custom(wallet.provider) });
-  return wc.sendTransaction({ account: S.account, to, data });
+  return wc.sendTransaction({ account: S.account, to, data, value });
 }
 
 async function sendAndWait(args, out, label) {
-  await pub.call({ account: S.account, to: args.to, data: args.data }); // a revert shows a readable reason first
+  await pub.call({ account: S.account, to: args.to, data: args.data, value: args.value }); // a revert shows a readable reason first
   out.className = "note";
   out.textContent = `${label}: confirm in your wallet…`;
   const hash = await send(args);
@@ -347,7 +348,7 @@ function applyFilter() {
     for (const [id, , attrs] of INDEX) {
       const claimed = S.claimed.has(id);
       const okF = f === "all" || (f === "awake" ? S.awake.has(id) : f === "claimed" ? claimed : !claimed);
-      const okQ = !q || byNumber || attrs.some((a) => traitMatch(a, q)) || (claimed && "fully onchain".startsWith(q)) ||
+      const okQ = !q || byNumber || attrs.some((a) => traitMatch(a, q)) || S.names.get(id)?.toLowerCase().includes(q) || (claimed && "fully onchain".startsWith(q)) ||
         (q.length > 1 && S.awake.has(id) && ["ai agent", "agent", "awake"].some((w) => w.startsWith(q)));
       const m = okF && okQ;
       if (m) hits++;
@@ -374,7 +375,7 @@ async function openModal(id) {
   S.modalId = id;
   const claimed = S.claimed.has(id);
   const tokenId = claimed ? newIdOf(id) : id;
-  $("mName").textContent = `Undead Punk #${id}`;
+  showName(id, false);
   $("mToken").textContent = claimed ? `#${fmt(tokenId)} (fully onchain)` : `#${id} (old token, not claimed yet)`;
   $("mState").textContent = claimed ? "Fully onchain on Base" : "How it will look fully onchain";
   $("mState").className = "m-state" + (claimed ? " on" : "");
@@ -410,6 +411,7 @@ async function openModal(id) {
     $("mOwner").innerHTML = `<a href="${CONFIG.explorer}/address/${owner}" target="_blank" rel="noopener">${you ? "You" : short(owner)}</a>`;
     if (!you) displayName(owner).then((n) => { if (n && S.modalId === id) $("mOwner").querySelector("a").textContent = n; });
     showAgent(id, you);
+    showName(id, you);
     if (you && !claimed) {
       $("mClaim").hidden = false;
       $("mAckRow").hidden = false;
@@ -508,8 +510,119 @@ async function walletTx(id, label, make, done) {
   if (here()) showAgent(id, true);
 }
 
+// ------------------------------------------------------------------ official names
+async function refreshNames() {
+  if (!namesOn()) return;
+  try { S.names = await loadNames(pub); } catch (e) { return console.warn("names:", e.message); }
+  if ($("search").value) applyFilter();
+  if ($("modal").open) showName(S.modalId, $("mOwner").textContent === "You");
+}
+
+function showName(id, you) {
+  const nick = S.names.get(id);
+  $("mName").textContent = `Undead Punk #${id}${nick ? ` · ${nick}` : ""}`;
+  const b = $("mNameIt");
+  b.hidden = !you || !namesOn() || !S.claimed.has(id);
+  b.disabled = S.busy;
+  b.textContent = nick ? "Change its name" : "Give it a name";
+  b.onclick = () => { $("modal").close(); openNaming(id); };
+}
+
+const N = { run: 0, check: 0, id: 0, nick: "", price: null, ok: false };
+const nSay = (text, kind = "") => { $("nOut").className = `note ${kind}`; $("nOut").textContent = text; };
+const nReady = () => { $("nGo").disabled = S.busy || !N.ok || N.price === null; $("nRemove").disabled = $("nName").disabled = S.busy; };
+
+async function openNaming(id) {
+  const run = ++N.run;
+  Object.assign(N, { id, nick: S.names.get(id) || "", price: null, ok: false });
+  $("nTitle").textContent = N.nick ? `Rename Undead Punk #${id}` : `Name Undead Punk #${id}`;
+  $("nName").value = "";
+  $("nFree").textContent = ""; $("nMore").textContent = "";
+  $("nGo").textContent = "Reading the price…"; $("nGo").hidden = false;
+  $("nRemove").hidden = !N.nick;
+  $("nImg").removeAttribute("src");
+  nSay(""); nReady();
+  if (!$("naming").open) $("naming").showModal();
+  $("nName").focus();
+  try {
+    const [d, price, nick] = await Promise.all([dataOf(id), priceNow(pub), nameOf(pub, id)]);
+    const dollars = await usd(pub, price);
+    if (run !== N.run) return;
+    N.price = price; N.nick = nick;
+    $("nRemove").hidden = !nick;
+    $("nImg").src = svgUrl(punkSVG(d.art));
+    $("nGo").textContent = price ? `Name it for ${formatEther(price)} ETH` : "Name it, free";
+    $("nMore").textContent = [price && dollars ? `${dollars[0].toUpperCase()}${dollars.slice(1)}, plus gas.` : "", nick ? `Its name now is ${nick}. Changing it costs the price again, and the old name becomes free for others.` : "",
+      S.awake.has(id) ? "Your wallet asks twice: first for the name, then (only gas) to add it to the AI agent." : ""].filter(Boolean).join(" ");
+  } catch (e) {
+    if (run !== N.run) return;
+    console.error(e);
+    nSay("Couldn't read the price from Base. Close this and try again.", "bad");
+  }
+  nReady();
+}
+
+function checkName() {
+  const c = ++N.check, name = $("nName").value.trim();
+  const tell = (text, kind) => { $("nFree").className = `note ${kind}`; $("nFree").textContent = text; };
+  N.ok = false; nReady();
+  if (!name) return tell("", "");
+  const bad = name === N.nick ? "That's already its name." : badName(name);
+  if (bad) return tell(bad, "bad");
+  tell("Checking…", "");
+  setTimeout(async () => {
+    if (c !== N.check) return;
+    try {
+      const by = await takenBy(pub, name);
+      if (c !== N.check) return;
+      N.ok = !by || by === N.id;
+      tell(N.ok ? `${name} is available.` : `Taken by Undead Punk #${by}. Try another one.`, N.ok ? "good" : "bad");
+    } catch (e) { if (c === N.check) { console.error(e); tell("Couldn't check this name. Type it again in a moment.", "bad"); } }
+    nReady();
+  }, 350);
+}
+
+/** Put the name in the agent's file, so other sites and AI chats use it too. Old files only get the new title. */
+async function nameAgent(id, nick) {
+  const agent = S.awake.get(id);
+  const file = uriToFile(await pub.readContract({ address: CONFIG.REGISTRY, abi: registryAbi, functionName: "tokenURI", args: [BigInt(agent)] }));
+  if (!file) return;
+  const next = withName(Array.isArray(file.personalityTraits) ? withPersona(file, partsOf(file), nick) : file, id, nick);
+  await sendAndWait({ to: CONFIG.ADAPTER, data: editData(agent, withNumber(next, agent)) }, $("nOut"), "Add it to the AI agent");
+}
+
+async function doName(nick) { // "" removes the name
+  if (S.busy || (nick && !N.ok)) return;
+  const { run, id, price } = N;
+  S.busy = true;
+  updateMine(); nReady();
+  let text = nick ? `Undead Punk #${id} is now ${nick}.` : `Undead Punk #${id} has no name anymore.`, kind = "good", saved = false;
+  try {
+    const owner = await pub.readContract({ address: CONFIG.UNDEAD, abi: undeadAbi, functionName: "ownerOf", args: [BigInt(newIdOf(id))] });
+    if (getAddress(owner) !== S.account) throw new Error("This wallet doesn't hold that Undead Punk anymore.");
+    if (nick) {
+      if ((await priceNow(pub)) !== price) throw new Error("The price just changed. Close this and open it again.");
+      const by = await takenBy(pub, nick);
+      if (by && by !== id) throw new Error(`Somebody just took that name for Undead Punk #${by}.`);
+      if ((await pub.getBalance({ address: S.account })) < price) throw new Error(`This wallet needs ${formatEther(price)} ETH on Base, plus a little for gas.`);
+    }
+    await sendAndWait(nick ? setNameTx(id, nick, price) : removeNameTx(id), $("nOut"), nick ? "Name it" : "Remove the name");
+    saved = true;
+    nick ? S.names.set(id, nick) : S.names.delete(id);
+  } catch (e) { console.error(e); text = errText(e); kind = "bad"; }
+  if (saved && S.awake.has(id)) {
+    try { await nameAgent(id, nick); }
+    catch (e) { console.error(e); text += " The AI agent doesn't show it yet: open Edit personality and save to finish."; }
+  }
+  S.busy = false;
+  updateMine(); nReady();
+  if (saved) { N.ok = false; nReady(); if ($("search").value) applyFilter(); }
+  if (run === N.run) { nSay(text, kind); if (saved) { $("nGo").hidden = $("nRemove").hidden = true; $("nName").disabled = true; $("nFree").textContent = ""; } }
+  else { $("out").className = `note ${kind}`; $("out").textContent = text; }
+}
+
 // The wake / edit window. W.saved = the text onchain now (null when the punk isn't awake).
-const W = { run: 0, id: 0, agent: null, base: null, saved: null, account: null, ready: false };
+const W = { run: 0, id: 0, agent: null, base: null, saved: null, account: null, nick: "", ready: false };
 const FORM = ["pTag", "pHi", "pStory", "pTraits", "pStyle", "pQuirks", "pKnow"];
 const readForm = () => ({ tagline: $("pTag").value.trim(), greeting: $("pHi").value.trim(), backstory: $("pStory").value.trim(), personalityTraits: lines($("pTraits").value),
   communicationStyle: $("pStyle").value.trim(), quirks: lines($("pQuirks").value), knowledge: $("pKnow").value.trim() });
@@ -517,10 +630,10 @@ const fillForm = (p) => { const v = p ? [p.tagline, p.greeting, p.backstory, p.p
 const say = (text, kind = "") => { $("wOut").className = `note ${kind}`; $("wOut").textContent = text; };
 
 function wakeReady() {
-  const p = readForm(), text = describe(p), n = W.ready && p.backstory ? text.length : 0;
+  const p = readForm(), text = describe(p, W.nick), n = W.ready && p.backstory ? text.length : 0;
   $("wCount").textContent = W.ready ? `${fmt(n)} of ${fmt(MAX_TEXT)} characters` : "";
   $("wCount").classList.toggle("over", n > MAX_TEXT);
-  const same = W.saved !== null && text === W.saved;
+  const same = W.saved !== null && text === W.saved && W.base.name === withName({}, W.id, W.nick).name;
   $("wGo").disabled = S.busy || !n || n > MAX_TEXT || same || (!W.agent && !$("wAck").checked);
 }
 
@@ -547,7 +660,7 @@ async function openWake(id) {
   try {
     const d = await dataOf(id);
     const cause = await pub.readContract({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "causeOf", args: [BigInt(newIdOf(id))] });
-    const account = await accountOf(pub, id);
+    const [account, nick] = await Promise.all([accountOf(pub, id), nameOf(pub, id)]);
     const uri = agent && await pub.readContract({ address: CONFIG.REGISTRY, abi: registryAbi, functionName: "tokenURI", args: [BigInt(agent)] });
     if (run !== W.run) return;
     const attrs = decodeTraits(d.traits).attrs;
@@ -555,6 +668,7 @@ async function openWake(id) {
     W.base = file || newFile(id, attrs, cause);
     W.saved = file ? file.description : null;
     W.account = account;
+    W.nick = nick;
     W.ready = true;
     $("wImg").src = svgUrl(punkSVG(d.art));
     fillForm(file ? partsOf(file, fresh) : fresh);
@@ -572,7 +686,7 @@ async function openWake(id) {
 
 async function doWake() {
   if (S.busy || !W.ready) return;
-  const { run, id, agent, base, account } = W, parts = readForm();
+  const { run, id, agent, base, account, nick } = W, parts = readForm();
   const here = () => run === W.run; // the window is still open on this punk
   S.busy = true;
   updateMine(); wakeReady();
@@ -585,7 +699,7 @@ async function doWake() {
       try { await refreshAwake(); } catch { throw new Error("Couldn't check whether this punk is already awake. Try again in a minute."); }
       if (S.awake.has(id)) throw new Error("This punk is already awake. Close this and open it again to edit it.");
     }
-    const file = withWallet(withPersona(base, parts), account);
+    const file = withName(withWallet(withPersona(base, parts, nick), account), id, nick);
     const data = agent ? editData(agent, withNumber(file, agent)) : wakeData(id, file);
     const rc = await sendAndWait({ to: CONFIG.ADAPTER, data }, $("wOut"), agent ? "Save" : `Wake Undead Punk #${id}`);
     if (!agent) {
@@ -743,6 +857,12 @@ $("wAck").onchange = wakeReady;
 $("wGo").onclick = doWake;
 $("wClose").onclick = () => $("wake").close();
 $("wake").addEventListener("close", () => W.run++);
+$("nName").addEventListener("input", checkName);
+$("nName").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("nGo").disabled) $("nGo").click(); });
+$("nGo").onclick = () => doName($("nName").value.trim());
+$("nRemove").onclick = () => doName("");
+$("nClose").onclick = () => $("naming").close();
+$("naming").addEventListener("close", () => { N.run++; N.check++; });
 $("revealClose").onclick = () => { revealRun++; $("reveal").close(); };
 // Localhost only: ?reveal=476,1194 opens the reveal for those (already claimed) punks, to check the animation.
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("reveal"))
@@ -814,6 +934,7 @@ addEventListener("resize", () => setZoom(zoom));
   }
   updateMine();
   if (!CONFIG.sim) wallet.restore().catch(() => {}); // coming back from a punk's page: same wallet, no popup
+  refreshNames();
   (async function pollAwake() { // every 2 minutes, or 15 seconds after a failed read
     if (!S.busy && !document.hidden) await refreshAwake().catch((e) => console.warn("awake list:", e.message));
     setTimeout(pollAwake, S.awakeOk ? 120_000 : 15_000);

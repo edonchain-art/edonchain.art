@@ -11,7 +11,7 @@ import os
 
 ROOT = os.path.join("tools", "undead-punks")
 SITE = "https://edonchain.art/tools/undead-punks"
-VERSION = "3"  # bump when punk.js or punk.css change, so browsers load the new files
+VERSION = "4"  # bump when punk.js or punk.css change, so browsers load the new files
 
 PAGE = """<!doctype html>
 <html lang="en">

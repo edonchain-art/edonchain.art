@@ -18,7 +18,7 @@
 <link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <div id="simBar" class="sim-bar" hidden></div>
@@ -116,6 +116,7 @@
         <a class="btn ghost" id="mGif" download hidden>Download GIF</a>
         <button class="btn" id="mClaim" hidden>Transition this punk</button>
         <button class="btn" id="mWake" hidden>Wake as AI agent</button>
+        <button class="btn" id="mNameIt" hidden>Give it a name</button>
         <button class="btn ghost" id="mMake" hidden>Create its wallet</button>
         <button class="btn ghost" id="mTake" hidden>Withdraw ETH</button>
         <a class="btn ghost" id="mTalk" target="_blank" rel="noopener" hidden>Talk to it ↗</a>
@@ -147,12 +148,25 @@
     <div class="note" id="wOut"></div>
   </div>
 </dialog>
+<dialog id="naming">
+  <button class="close" id="nClose" aria-label="Close">&times;</button>
+  <div class="w-body">
+    <div class="w-head"><img id="nImg" alt=""><div><h3 id="nTitle"></h3>
+      <p class="muted">One official name, used by no other Undead Punk. It belongs to the punk, so it goes with it when it's sold.</p></div></div>
+    <div class="w-form"><label>Name<input id="nName" maxlength="24" autocomplete="off" spellcheck="false" placeholder="2 to 24 letters, numbers, spaces, . ' -"></label></div>
+    <p class="note" id="nFree"></p>
+    <p class="muted small" id="nMore"></p>
+    <div class="m-actions"><button class="btn" id="nGo"></button></div>
+    <button type="button" class="w-link" id="nRemove" hidden>Remove the name (free, just gas)</button>
+    <div class="note" id="nOut"></div>
+  </div>
+</dialog>
 <dialog id="reveal">
   <h3>Fully onchain</h3>
   <div class="reveal-list" id="revealList"></div>
   <button class="btn" id="revealClose">Done</button>
 </dialog>
 
-<script type="module" src="app.js?v=25"></script>
+<script type="module" src="app.js?v=26"></script>
 </body>
 </html>

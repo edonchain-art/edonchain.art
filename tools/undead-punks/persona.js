@@ -85,15 +85,15 @@ export function partsOf(file, fresh = null) {
   return { ...p, backstory: story.trim() };
 }
 
-/** The tidy text AI chats read. */
-export function describe(p) {
+/** The tidy text AI chats read. nick = the punk's official name, if it has one. */
+export function describe(p, nick = "") {
   const bullets = (a) => a.map((x) => `- ${x}`).join("\n");
   return [
-    p.tagline, p.backstory && `BACKSTORY\n${p.backstory}`, p.greeting && `GREETING (how I open a conversation)\n${p.greeting}`,
+    nick && `My name is ${nick}.`, p.tagline, p.backstory && `BACKSTORY\n${p.backstory}`, p.greeting && `GREETING (how I open a conversation)\n${p.greeting}`,
     p.personalityTraits.length && `PERSONALITY\n${bullets(p.personalityTraits)}`, p.communicationStyle && `HOW I TALK\n${p.communicationStyle}`,
     p.quirks.length && `QUIRKS\n${bullets(p.quirks)}`, p.knowledge && `WHAT I KNOW\n${p.knowledge}`,
     `RULES\n${RULES.replace(/^How I answer: i/, "I")}`,
   ].filter(Boolean).join("\n\n");
 }
 
-export const withPersona = (file, p) => ({ ...file, description: describe(p), ...p });
+export const withPersona = (file, p, nick = "") => ({ ...file, description: describe(p, nick), ...p });
