@@ -68,7 +68,7 @@ function buildWall() {
   SERIES.at(-1).ids = [...hell];
   $("jump").innerHTML = SERIES.map((s) => `<a class="chip" href="#s-${s.key}">${esc(s.name)}</a>`).join("");
   $("series").innerHTML = SERIES.map((s) => `<section class="series" id="s-${s.key}">
-    <header><h2>${esc(s.name)}</h2><span class="muted small">${s.label || range(s.ids)} · <span class="sc"></span></span></header>
+    <header><h2>${esc(s.name)}</h2><span class="muted small">${s.label || range(s.ids)} · <span class="sc"></span></span><a class="totop" href="#browse" title="Back to the search and series buttons">↑ Top</a></header>
     <div class="cards">${s.ids.map(card).join("")}</div></section>`).join("");
   $("series").querySelectorAll(".zc").forEach((el) => S.el.set(Number(el.dataset.id), el));
   $("series").addEventListener("click", (e) => {
@@ -358,7 +358,7 @@ addEventListener("resize", () => setZoom(zoom));
 (async () => {
   S.wall = await fetch("data/wall.json?v=1").then((r) => r.json());
   buildWall();
-  if (location.hash.startsWith("#s-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  if (location.hash.startsWith("#s-")) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
   const q0 = new URLSearchParams(location.search).get("q");
   if (q0) { $("search").value = q0.slice(0, 60); syncClear(); applyFilter(); }
   loadGlitches();
