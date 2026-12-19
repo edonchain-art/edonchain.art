@@ -27,7 +27,7 @@ def make(pid, big, small):
     d.text((70, 200), "Undead Punk", font=big, fill=WHITE)
     d.text((70, 286), f"#{pid}", font=big, fill=WHITE)
     d.text((74, 400), "The Undead Punks", font=small, fill=WHITE)
-    d.text((74, 440), "1 of 1,666 on Base", font=small, fill=WHITE)
+    d.text((74, 440), f"#{pid} of 1,666 on Base", font=small, fill=WHITE)
     im.quantize(colors=64, method=Image.Quantize.MEDIANCUT).save(os.path.join(ROOT, "share", f"{pid}.png"), optimize=True)
 
 

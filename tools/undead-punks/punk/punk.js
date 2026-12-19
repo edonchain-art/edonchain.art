@@ -5,7 +5,7 @@ import { loadWakes, talkUrl, uriToFile, registryAbi } from "../agents.js?v=5";
 import { partsOf } from "../persona.js?v=2";
 import { readAccount } from "../account.js?v=2";
 import { nameOf } from "../nicknames.js?v=1";
-import { xPostUrl } from "../share.js?v=2";
+import { xPostUrl } from "../share.js?v=3";
 import { displayName } from "../../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits } from "../render.js?v=3";
 

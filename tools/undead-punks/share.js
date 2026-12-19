@@ -12,5 +12,5 @@ export function xPostUrl(p) {
     lines.push("Still waiting to go fully onchain.");
   }
   const text = lines.join("\n") + "\n\n";
-  return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`${SITE}/punk/${p.id}/?x=1`)}`;
+  return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`${SITE}/punk/${p.id}/?x=2`)}`;
 }
