@@ -17,7 +17,7 @@
 <link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="wall.css?v=3">
+<link rel="stylesheet" href="wall.css?v=5">
 </head>
 <body>
 <header class="top">
@@ -28,7 +28,7 @@
 <main>
   <section class="hero">
     <h1>Zombies On Base</h1>
-    <p class="phrase">Every Zombie On Base, in order.<br>Send yours through The Zombie Portal to store its art and traits fully onchain on Base.</p>
+    <p class="phrase">Every Zombie On Base, series by series, in the order they were dropped.<br>Send yours through The Zombie Portal to store its art and traits fully onchain on Base.</p>
     <div class="progress">
       <div class="bar"><span id="bar"></span></div>
       <div class="count" id="count">Loading…</div>
@@ -57,14 +57,15 @@
       </div>
     </div>
     <p class="muted small" id="searchNote"></p>
-    <div class="collage" id="collage" aria-label="Every Zombie On Base, #1 to #1131"></div>
+    <nav class="jump" id="jump" aria-label="Series"></nav>
+    <div id="series" aria-label="Every Zombie On Base, by series"></div>
   </section>
 
   <section class="how">
     <h2>How it works</h2>
     <ol>
-      <li><b>Every Zombie, in order.</b> All 1,131 numbers of Zombies On Base. Press <b>Fully onchain</b> or <b>Not fully onchain</b> to see which ones have their art stored on Base.</li>
-      <li><b>Connect</b> the wallet that holds your Zombies and press <b>Yours</b> to find them on the wall.</li>
+      <li><b>Every Zombie, by series.</b> All 1,131 numbers of Zombies On Base, in the order they were dropped: the Originals, Zombie Punks, Heroes &amp; Villains, Specials, the ones born fully onchain and the Zombies In Hell. Press <b>Fully onchain</b> or <b>Not fully onchain</b> to see which ones have their art stored on Base.</li>
+      <li><b>Connect</b> the wallet that holds your Zombies and press <b>Yours</b> to see only yours.</li>
       <li><b>Enter the portal.</b> Click one of your Zombies and press <b>Enter the Portal</b>. Zombie #N is burned and comes back in the same
         collection as #1,000,000 + N, with the same art and traits stored fully onchain. Free, just Base gas, or add a glitch for 0.0006 ETH.</li>
       <li><b>Zombies In Hell.</b> 215 Zombies were burned to make the Artifacts, Heroes and Villains. A Zombie In Hell holds each of those numbers;
@@ -96,6 +97,6 @@
   </div>
 </dialog>
 
-<script type="module" src="wall.js?v=5"></script>
+<script type="module" src="wall.js?v=7"></script>
 </body>
 </html>

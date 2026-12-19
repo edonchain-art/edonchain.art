@@ -1,4 +1,5 @@
-// The Zombie Portal wall: every Zombies On Base number, #1-#1131, in order. Every tile in color; the filters fade the rest.
+// The Zombie Portal wall: every Zombies On Base number, #1-#1131, as cards grouped by series in drop order.
+// The filters and search show only the matching cards; a series with none left is hidden.
 // fully onchain = (through the portal, home from hell, or born onchain). Glitched Zombies show their onchain look.
 // The wall picture and the search list come from .github/zombie-portal/build_wall.py (wall.png, data/wall.json).
 import { createPublicClient, http, parseAbi, getAddress, base } from "../../assets/vendor/viem-2.21.54.js";
@@ -19,6 +20,18 @@ const TOTAL = 1131, LAST_OFFCHAIN = 1117, HELL_OFFSET = 2_000_000, COLS = 40;
 const NATIVE = "0x274ee9594512e64ba645b8f344b2d2b6e8fe140e"; // ZombieRenderer: #1118-#1131, born onchain
 const FEED = "https://zombies-feed.edonchain-art.workers.dev/migrations"; // every portal migration, with g = glitched
 const KIND = { ZOMBIE: 0, HELL: 1, NATIVE: 2 };
+const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+// In the order they were dropped. The Zombies In Hell (made last, for the 215 burned numbers) get their own section;
+// the Originals keep the numbers that weren't burned. Filled in once wall.json loads.
+const SERIES = [
+  { key: "originals", name: "The Originals", ids: span(1, 999), label: "#1–#999" },
+  { key: "punks", name: "Zombie Punks", ids: span(1027, 1114) },
+  { key: "heroes", name: "Zombie Heroes & Villains", ids: span(1001, 1026) },
+  { key: "specials", name: "Specials", ids: [1000, 1115, 1116, 1117] },
+  { key: "onchain", name: "Born Fully Onchain", ids: span(1118, 1131) },
+  { key: "hell", name: "Zombies In Hell", ids: [], label: "the 215 burned Originals" },
+];
+const range = (ids) => ids.length === 1 ? `#${ids[0]}` : ids.every((v, i) => !i || v === ids[i - 1] + 1) ? `#${ids[0]}–#${ids.at(-1)}` : ids.map((i) => `#${i}`).join(", ");
 const abi = parseAbi([
   "function ownerOf(uint256) view returns (address)",
   "function balanceOf(address) view returns (uint256)",
@@ -31,7 +44,7 @@ const rendererAbi = parseAbi([
 ]);
 const nativeAbi = parseAbi(["function tokenSVG(uint256 tokenId) view returns (string)"]);
 const pub = createPublicClient({ chain: base, transport: http(CONFIG.rpc, { timeout: 60_000 }), batch: { multicall: { batchSize: 16_384 } } });
-const S = { wall: [], on: new Set(), glitch: new Set(), glitchArt: new Map(), mine: new Set(), account: null, filter: "all", modalId: null, loaded: false };
+const S = { el: new Map(), wall: [], on: new Set(), glitch: new Set(), glitchArt: new Map(), mine: new Set(), account: null, filter: "all", modalId: null, loaded: false };
 
 // The token that holds number #id today, and whether it's fully onchain.
 function tokenOf(id) {
@@ -42,24 +55,41 @@ function tokenOf(id) {
 }
 
 // ------------------------------------------------------------------ the wall
+const card = (id) => {
+  const [, kind, name] = S.wall[id - 1], k = id - 1;
+  return `<button class="zc" data-id="${id}" data-kind="${kind}" aria-label="${esc(name)}">
+    <i class="art" style="--c:${k % COLS};--r:${Math.floor(k / COLS)}"></i>
+    <b class="zn">${esc(name)}</b><span class="zt"></span></button>`;
+};
+
 function buildWall() {
-  $("collage").innerHTML = S.wall.map(([id, , name]) => {
-    const k = id - 1;
-    return `<button class="p" data-id="${id}" style="--c:${k % COLS};--r:${Math.floor(k / COLS)}" title="${esc(name)}" aria-label="${esc(name)}"></button>`;
-  }).join("");
-  $("collage").addEventListener("click", (e) => {
-    const p = e.target.closest(".p");
+  const hell = new Set(S.wall.filter((w) => w[1] === KIND.HELL).map((w) => w[0]));
+  SERIES[0].ids = SERIES[0].ids.filter((id) => !hell.has(id));
+  SERIES.at(-1).ids = [...hell];
+  $("jump").innerHTML = SERIES.map((s) => `<a class="chip" href="#s-${s.key}">${esc(s.name)}</a>`).join("");
+  $("series").innerHTML = SERIES.map((s) => `<section class="series" id="s-${s.key}">
+    <header><h2>${esc(s.name)}</h2><span class="muted small">${s.label || range(s.ids)} · <span class="sc"></span></span></header>
+    <div class="cards">${s.ids.map(card).join("")}</div></section>`).join("");
+  $("series").querySelectorAll(".zc").forEach((el) => S.el.set(Number(el.dataset.id), el));
+  $("series").addEventListener("click", (e) => {
+    const p = e.target.closest(".zc");
     if (p) openModal(Number(p.dataset.id));
   });
 }
 
 function paint() {
-  const tiles = $("collage").children;
-  for (const [id] of S.wall) {
-    const el = tiles[id - 1], on = S.on.has(id), g = on && S.glitchArt.has(id);
+  for (const [id, kind] of S.wall) {
+    const el = S.el.get(id), on = S.on.has(id), g = on && S.glitchArt.has(id);
     el.classList.toggle("on", on);
     el.classList.toggle("g", g);
     if (g && !el.style.getPropertyValue("--img")) el.style.setProperty("--img", `url("${S.glitchArt.get(id)}")`);
+    const t = el.lastElementChild;
+    t.textContent = kind === KIND.NATIVE ? "Born onchain" : on ? "Fully onchain" : kind === KIND.HELL ? "In Hell" : "Not fully onchain";
+    t.className = "zt" + (on ? " on" : kind === KIND.HELL ? " hell" : "");
+  }
+  for (const s of SERIES) {
+    const n = s.ids.filter((id) => S.on.has(id)).length;
+    $(`s-${s.key}`).querySelector(".sc").textContent = `${fmt(n)} of ${fmt(s.ids.length)} fully onchain`;
   }
   const n = S.on.size;
   $("bar").style.width = `${(n / TOTAL) * 100}%`;
@@ -109,30 +139,35 @@ function traitMatch(attr, q) {
 
 function applyFilter() {
   const q = $("search").value.trim().toLowerCase().replace(/^#/, "");
-  const f = S.filter, box = $("collage"), byNumber = /^\d+$/.test(q);
-  box.querySelectorAll(".p.hit").forEach((el) => el.classList.remove("hit"));
+  const f = S.filter, byNumber = /^\d+$/.test(q);
+  document.querySelectorAll(".zc.hit").forEach((el) => el.classList.remove("hit"));
   const filtering = (q && !byNumber) || f !== "all";
-  box.classList.toggle("filtering", filtering);
   let hits = 0;
-  if (filtering) {
-    for (const [id, kind, name, attrs] of S.wall) {
+  for (const [id, kind, name, attrs] of S.wall) {
+    let m = true;
+    if (filtering) {
       const on = S.on.has(id);
       const okF = f === "all" || (f === "on" ? on : f === "off" ? !on : f === "hell" ? kind === KIND.HELL : S.mine.has(id));
       const okQ = !q || byNumber || name.toLowerCase().includes(q) || attrs.some((a) => traitMatch(a, q)) ||
         (on && "fully onchain".startsWith(q)) || (kind === KIND.HELL && q.length > 2 && "in hell".includes(q));
-      const m = okF && okQ;
-      if (m) hits++;
-      box.children[id - 1].classList.toggle("match", m);
+      m = okF && okQ;
     }
+    if (m) hits++;
+    S.el.get(id).hidden = !m;
+  }
+  for (const s of SERIES) {
+    const sec = $(`s-${s.key}`), any = s.ids.some((id) => !S.el.get(id).hidden);
+    sec.hidden = !any;
+    $("jump").querySelector(`[href="#s-${s.key}"]`).hidden = !any;
   }
   const note = $("searchNote");
   if (byNumber) {
     const id = Number(q);
     if (id >= 1 && id <= TOTAL) {
-      box.children[id - 1].classList.add("hit");
+      S.el.get(id).classList.add("hit");
       note.textContent = `${S.wall[id - 1][2]}: ${S.on.has(id) ? "fully onchain" : "not fully onchain yet"}. Press Enter to open it.`;
     } else note.textContent = `Zombies On Base go from #1 to #${TOTAL}.`;
-  } else note.textContent = filtering ? `${fmt(hits)} Zombie${hits === 1 ? "" : "s"} match.` : "";
+  } else note.textContent = filtering ? (hits ? `${fmt(hits)} Zombie${hits === 1 ? "" : "s"} match.` : "No Zombies match.") : "";
 }
 
 // ------------------------------------------------------------------ popup
@@ -250,7 +285,8 @@ $("searchForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("search").value.trim().replace(/^#/, "");
   if (/^\d+$/.test(q) && +q >= 1 && +q <= TOTAL) {
-    $("collage").children[+q - 1].scrollIntoView({ behavior: "smooth", block: "center" });
+    const el = S.el.get(+q);
+    if (!el.hidden) el.scrollIntoView({ behavior: "smooth", block: "center" });
     openModal(+q);
   }
 });
@@ -258,18 +294,21 @@ if (matchMedia("(max-width: 700px)").matches) $("search").placeholder = "Search 
 const link = (a, label) => `${label} <a href="${CONFIG.explorer}/address/${a}" target="_blank" rel="noopener">${short(a)}</a>`;
 $("contracts").innerHTML = [link(CONFIG.ZOMBIES, "Zombies On Base"), link(CONFIG.PORTAL, "Zombie Portal"), link(HELL.PORTAL, "Hell Portal")].join(" · ");
 
-// Zoom: tile size on desktop, Zombies per row on phones.
-const ZOOM_PX = [16, 24, 32, 40, 52, 72, 96, 144];
-const ZOOM_COLS = [24, 18, 14, 10, 8, 6, 4, 3];
-let zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, Number(localStorage.getItem("zombieZoom") ?? 3) || 0));
+// Zoom: card size on desktop, cards per row on phones.
+const ZOOM_PX = [72, 96, 130, 170, 220];
+const ZOOM_COLS = [6, 4, 3, 2, 2];
+let zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, Number(localStorage.getItem("zombieCardZoom") ?? 2) || 0));
 function setZoom(z) {
   zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, z));
-  const c = $("collage"), phone = matchMedia("(max-width: 700px)").matches;
-  c.style.setProperty("--t", (phone ? Math.max(1, Math.floor(c.clientWidth / ZOOM_COLS[zoom])) : ZOOM_PX[zoom]) + "px");
+  const c = $("series"), phone = matchMedia("(max-width: 700px)").matches;
+  // phones: a whole number of pixels per card from the width, so the art never shows a sliver of its neighbor in the sheet
+  const GAP = 8, cols = ZOOM_COLS[zoom];
+  c.style.setProperty("--card", (phone ? Math.floor((c.clientWidth - GAP * (cols - 1)) / cols) - 4 : ZOOM_PX[zoom]) + "px");
   c.style.setProperty("--cols", ZOOM_COLS[zoom]);
+  c.classList.toggle("tiny", zoom === 0);
   $("zoomOut").disabled = zoom === 0;
   $("zoomIn").disabled = zoom === ZOOM_PX.length - 1;
-  localStorage.setItem("zombieZoom", zoom);
+  localStorage.setItem("zombieCardZoom", zoom);
 }
 $("zoomIn").onclick = () => setZoom(zoom + 1);
 $("zoomOut").onclick = () => setZoom(zoom - 1);
@@ -279,6 +318,7 @@ addEventListener("resize", () => setZoom(zoom));
 (async () => {
   S.wall = await fetch("data/wall.json?v=1").then((r) => r.json());
   buildWall();
+  if (location.hash.startsWith("#s-")) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   const q0 = new URLSearchParams(location.search).get("q");
   if (q0) { $("search").value = q0.slice(0, 60); syncClear(); applyFilter(); }
   loadGlitches();
