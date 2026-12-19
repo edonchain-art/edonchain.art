@@ -1,0 +1,291 @@
+// The Zombie Portal wall: every Zombies On Base number, #1-#1131, in order. Every tile in color; the filters fade the rest.
+// fully onchain = (through the portal, home from hell, or born onchain). Glitched Zombies show their onchain look.
+// The wall picture and the search list come from .github/zombie-portal/build_wall.py (wall.png, data/wall.json).
+import { createPublicClient, http, parseAbi, getAddress, base } from "../../assets/vendor/viem-2.21.54.js";
+import { CONFIG } from "./config.js?v=11";
+import { CONFIG as HELL } from "../hell-portal/config.js?v=5";
+import { createWallet } from "../../assets/wallet.js?v=2";
+import { displayName } from "../../assets/names.js?v=2";
+import { renderSVG, hexToBytes } from "./glitch.js?v=11";
+import { hellSVG } from "../hell-portal/render.js?v=1";
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const svgUrl = (svg) => "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+
+const TOTAL = 1131, LAST_OFFCHAIN = 1117, HELL_OFFSET = 2_000_000, COLS = 40;
+const NATIVE = "0x274ee9594512e64ba645b8f344b2d2b6e8fe140e"; // ZombieRenderer: #1118-#1131, born onchain
+const FEED = "https://zombies-feed.edonchain-art.workers.dev/migrations"; // every portal migration, with g = glitched
+const KIND = { ZOMBIE: 0, HELL: 1, NATIVE: 2 };
+const abi = parseAbi([
+  "function ownerOf(uint256) view returns (address)",
+  "function balanceOf(address) view returns (uint256)",
+  "function tokenOfOwnerByIndex(address, uint256) view returns (uint256)",
+]);
+
+const rendererAbi = parseAbi([
+  "struct Token { address art; uint16 originalId; uint64 mix; uint32 seed; bool animate; uint8 speed; }",
+  "function tokenInfo(uint256 tokenId) view returns (Token t, bytes art, bytes traits)",
+]);
+const nativeAbi = parseAbi(["function tokenSVG(uint256 tokenId) view returns (string)"]);
+const pub = createPublicClient({ chain: base, transport: http(CONFIG.rpc, { timeout: 60_000 }), batch: { multicall: { batchSize: 16_384 } } });
+const S = { wall: [], on: new Set(), glitch: new Set(), glitchArt: new Map(), mine: new Set(), account: null, filter: "all", modalId: null, loaded: false };
+
+// The token that holds number #id today, and whether it's fully onchain.
+function tokenOf(id) {
+  const [, kind, , , hellId] = S.wall[id - 1];
+  if (kind === KIND.NATIVE) return { contract: CONFIG.ZOMBIES, token: id, on: true };
+  if (kind === KIND.HELL) return S.on.has(id) ? { contract: CONFIG.ZOMBIES, token: HELL_OFFSET + id, on: true } : { contract: HELL.HELL, token: hellId, on: false, hell: true };
+  return S.on.has(id) ? { contract: CONFIG.ZOMBIES, token: CONFIG.ID_OFFSET + id, on: true } : { contract: CONFIG.ZOMBIES, token: id, on: false };
+}
+
+// ------------------------------------------------------------------ the wall
+function buildWall() {
+  $("collage").innerHTML = S.wall.map(([id, , name]) => {
+    const k = id - 1;
+    return `<button class="p" data-id="${id}" style="--c:${k % COLS};--r:${Math.floor(k / COLS)}" title="${esc(name)}" aria-label="${esc(name)}"></button>`;
+  }).join("");
+  $("collage").addEventListener("click", (e) => {
+    const p = e.target.closest(".p");
+    if (p) openModal(Number(p.dataset.id));
+  });
+}
+
+function paint() {
+  const tiles = $("collage").children;
+  for (const [id] of S.wall) {
+    const el = tiles[id - 1], on = S.on.has(id), g = on && S.glitchArt.has(id);
+    el.classList.toggle("on", on);
+    el.classList.toggle("g", g);
+    if (g && !el.style.getPropertyValue("--img")) el.style.setProperty("--img", `url("${S.glitchArt.get(id)}")`);
+  }
+  const n = S.on.size;
+  $("bar").style.width = `${(n / TOTAL) * 100}%`;
+  $("count").textContent = `${fmt(n)} of ${fmt(TOTAL)} Zombies fully onchain`;
+}
+
+// Which numbers are fully onchain: through the portal (#1,000,000 + N exists), home from hell (#2,000,000 + N), or born onchain.
+async function refresh() {
+  const portal = S.wall.filter((w) => w[1] === KIND.ZOMBIE).map((w) => w[0]);
+  const hell = S.wall.filter((w) => w[1] === KIND.HELL).map((w) => w[0]);
+  const calls = [...portal.map((id) => CONFIG.ID_OFFSET + id), ...hell.map((id) => HELL_OFFSET + id)]
+    .map((t) => ({ address: CONFIG.ZOMBIES, abi, functionName: "ownerOf", args: [BigInt(t)] }));
+  const res = await pub.multicall({ contracts: calls, allowFailure: true });
+  const on = new Set(S.wall.filter((w) => w[1] === KIND.NATIVE).map((w) => w[0]));
+  [...portal, ...hell].forEach((id, i) => { if (res[i].status === "success") on.add(id); });
+  S.on = on;
+  S.loaded = true;
+  paint();
+  applyFilter();
+}
+
+/** The Zombie as it is onchain after the portal: art and glitch recipe from the renderer, drawn here exactly like the renderer does. */
+const portalCache = new Map();
+function portalSVG(id) {
+  if (!portalCache.has(id)) portalCache.set(id, pub.readContract({ address: CONFIG.RENDERER, abi: rendererAbi, functionName: "tokenInfo", args: [BigInt(CONFIG.ID_OFFSET + id)] })
+    .then(([t, art]) => ({ glitch: t.mix !== 0n, svg: renderSVG(hexToBytes(art), t.mix, t.seed, t.animate, t.speed || 4) }))
+    .catch((e) => { portalCache.delete(id); throw e; }));
+  return portalCache.get(id);
+}
+
+// Zombies that came out of the portal glitched (from the #zombiefeed list), drawn from Base for the wall.
+async function loadGlitches() {
+  try {
+    const list = await fetch(FEED).then((r) => r.json()).then((j) => j.migrations || []);
+    S.glitch = new Set(list.filter((m) => m.g).map((m) => Number(m.o)));
+    await Promise.all([...S.glitch].map((id) => portalSVG(id).then((z) => { if (z.glitch) S.glitchArt.set(id, svgUrl(z.svg)); }).catch(() => {})));
+    if (S.loaded) paint();
+  } catch (e) { console.warn("glitch list:", e.message); }
+}
+
+// ------------------------------------------------------------------ search and filters
+function traitMatch(attr, q) {
+  const a = attr.toLowerCase(), i = a.indexOf(": ");
+  const name = i < 0 ? "" : a.slice(0, i), value = i < 0 ? a : a.slice(i + 2);
+  return a.startsWith(q) || (name && name.startsWith(q)) || value.startsWith(q) || value.split(/[\s-]+/).some((w) => w.startsWith(q));
+}
+
+function applyFilter() {
+  const q = $("search").value.trim().toLowerCase().replace(/^#/, "");
+  const f = S.filter, box = $("collage"), byNumber = /^\d+$/.test(q);
+  box.querySelectorAll(".p.hit").forEach((el) => el.classList.remove("hit"));
+  const filtering = (q && !byNumber) || f !== "all";
+  box.classList.toggle("filtering", filtering);
+  let hits = 0;
+  if (filtering) {
+    for (const [id, kind, name, attrs] of S.wall) {
+      const on = S.on.has(id);
+      const okF = f === "all" || (f === "on" ? on : f === "off" ? !on : f === "hell" ? kind === KIND.HELL : S.mine.has(id));
+      const okQ = !q || byNumber || name.toLowerCase().includes(q) || attrs.some((a) => traitMatch(a, q)) ||
+        (on && "fully onchain".startsWith(q)) || (kind === KIND.HELL && q.length > 2 && "in hell".includes(q));
+      const m = okF && okQ;
+      if (m) hits++;
+      box.children[id - 1].classList.toggle("match", m);
+    }
+  }
+  const note = $("searchNote");
+  if (byNumber) {
+    const id = Number(q);
+    if (id >= 1 && id <= TOTAL) {
+      box.children[id - 1].classList.add("hit");
+      note.textContent = `${S.wall[id - 1][2]}: ${S.on.has(id) ? "fully onchain" : "not fully onchain yet"}. Press Enter to open it.`;
+    } else note.textContent = `Zombies On Base go from #1 to #${TOTAL}.`;
+  } else note.textContent = filtering ? `${fmt(hits)} Zombie${hits === 1 ? "" : "s"} match.` : "";
+}
+
+// ------------------------------------------------------------------ popup
+let fire;
+async function artOf(id) {
+  const [, kind, , , hellId] = S.wall[id - 1];
+  if (kind === KIND.NATIVE) return svgUrl(await pub.readContract({ address: NATIVE, abi: nativeAbi, functionName: "tokenSVG", args: [BigInt(id)] }));
+  if (S.on.has(id) && kind === KIND.ZOMBIE) return svgUrl((await portalSVG(id)).svg);
+  if (kind === KIND.HELL) {
+    fire ??= fetch("../hell-portal/data/fire.hex").then((r) => r.text()).then((t) => t.trim());
+    const d = await fetch(`../hell-portal/data/${hellId}.json`).then((r) => r.json());
+    return svgUrl(hellSVG(await fire, d.art));
+  }
+  const d = await fetch(`data/${id}.json`).then((r) => r.json());
+  return svgUrl(renderSVG(hexToBytes(d.art)));
+}
+
+async function openModal(id) {
+  S.modalId = id;
+  const [, kind, name, attrs] = S.wall[id - 1];
+  const t = tokenOf(id);
+  $("mName").textContent = name;
+  $("mStatus").textContent = t.on ? (kind === KIND.NATIVE ? "Born onchain" : kind === KIND.HELL ? "Home from hell, fully onchain" : "Fully onchain") :
+    kind === KIND.HELL ? "In Hell, not home yet" : "Not fully onchain yet";
+  $("mStatus").className = t.on ? "on" : "";
+  $("mState").textContent = t.on ? "Fully onchain on Base" : kind === KIND.HELL ? "Zombies In Hell" : "Art offchain today";
+  $("mState").className = "m-state" + (t.on ? " on" : "");
+  $("mToken").textContent = t.hell ? `Zombies In Hell #${t.token}` : `#${fmt(t.token)}`;
+  $("mOwner").textContent = "…";
+  $("mOS").href = `https://opensea.io/item/base/${t.contract}/${t.token}`;
+  $("mTraits").innerHTML = [...attrs, ...(S.glitch.has(id) && t.on ? ["Glitch: Yes"] : [])].map((a) => {
+    const i = a.indexOf(": ");
+    return `<li><button type="button" data-q="${esc(a.slice(i + 2))}" title="Show every Zombie with ${esc(a.slice(i + 2))}"><span>${esc(a.slice(0, i))}:</span> ${esc(a.slice(i + 2))}</button></li>`;
+  }).join("");
+  $("mPortal").hidden = $("mHell").hidden = true;
+  $("mNote").textContent = kind === KIND.HELL && !t.on ? `Zombie #${id} was burned to make the Artifacts, Heroes and Villains. This Zombie In Hell takes its number once it goes home through the Hell Portal.` : "";
+  $("mImg").removeAttribute("src");
+  if (!$("modal").open) $("modal").showModal();
+
+  artOf(id).then((src) => { if (S.modalId === id) $("mImg").src = src; }).catch((e) => console.warn("art:", e.message));
+  try {
+    const owner = getAddress(await pub.readContract({ address: t.contract, abi, functionName: "ownerOf", args: [BigInt(t.token)] }));
+    if (S.modalId !== id) return;
+    const you = S.account && owner === S.account;
+    $("mOwner").innerHTML = `<a href="${CONFIG.explorer}/address/${owner}" target="_blank" rel="noopener">${you ? "You" : short(owner)}</a>`;
+    if (!you) displayName(owner).then((n) => { if (n && S.modalId === id) $("mOwner").querySelector("a").textContent = n; });
+    if (you && !t.on && kind === KIND.ZOMBIE) { $("mPortal").href = `lab.html?z=${id}#lab`; $("mPortal").hidden = false; }
+    if (you && t.hell) $("mHell").hidden = false;
+  } catch { if (S.modalId === id) $("mOwner").textContent = "—"; }
+}
+
+// ------------------------------------------------------------------ wallet
+const wallet = createWallet({
+  chain: { id: CONFIG.chainId, name: CONFIG.chainName, rpc: CONFIG.rpc, explorer: CONFIG.explorer },
+  onChange: (addr) => setAccount(addr),
+});
+
+// The connected wallet's Zombies, as wall numbers: Zombies On Base tokens and Zombies In Hell that haven't gone home.
+async function holdings(who, contract) {
+  const n = await pub.readContract({ address: contract, abi, functionName: "balanceOf", args: [who] });
+  if (!n) return [];
+  const ids = await pub.multicall({ allowFailure: false, contracts: Array.from({ length: Number(n) }, (_, i) =>
+    ({ address: contract, abi, functionName: "tokenOfOwnerByIndex", args: [who, BigInt(i)] })) });
+  return ids.map(Number);
+}
+
+async function setAccount(addr) {
+  S.account = addr ? getAddress(addr) : null;
+  const btn = $("connect");
+  btn.textContent = S.account ? short(S.account) : "Connect Wallet";
+  btn.classList.toggle("connected", !!S.account);
+  S.mine = new Set();
+  $("fMine").hidden = !S.account;
+  if (!S.account) { if (S.filter === "mine") setFilter("all"); return; }
+  const who = S.account;
+  displayName(who).then((n) => { if (n && S.account === who) btn.textContent = n; });
+  // Zombies In Hell can't be listed by owner, so check who holds each one still in hell
+  const inHell = S.wall.filter((w) => w[1] === KIND.HELL && !S.on.has(w[0]));
+  const [zs, hs] = await Promise.all([
+    holdings(who, CONFIG.ZOMBIES).catch((e) => { console.warn("zombies:", e.message); return []; }),
+    pub.multicall({ allowFailure: true, contracts: inHell.map((w) => ({ address: HELL.HELL, abi, functionName: "ownerOf", args: [BigInt(w[4])] })) })
+      .then((r) => inHell.filter((w, i) => r[i].status === "success" && getAddress(r[i].result) === who).map((w) => w[0]))
+      .catch((e) => { console.warn("hell:", e.message); return []; }),
+  ]);
+  if (S.account !== who) return;
+  for (const t of zs) S.mine.add(t > HELL_OFFSET ? t - HELL_OFFSET : t > CONFIG.ID_OFFSET ? t - CONFIG.ID_OFFSET : t);
+  for (const id of hs) S.mine.add(id);
+  $("fMine").textContent = `Yours (${S.mine.size})`;
+  if (S.filter === "mine") applyFilter();
+  if ($("modal").open) openModal(S.modalId);
+}
+
+// ------------------------------------------------------------------ boot
+function setFilter(f) {
+  S.filter = f;
+  document.querySelectorAll(".filters .chip").forEach((c) => c.classList.toggle("on", c.dataset.f === f));
+  applyFilter();
+}
+document.querySelectorAll(".filters .chip").forEach((b) => (b.onclick = () => setFilter(b.dataset.f)));
+$("connect").addEventListener("click", (e) => wallet.open(e.currentTarget));
+$("mClose").onclick = () => $("modal").close();
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").close(); });
+$("mTraits").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-q]");
+  if (!b) return;
+  $("modal").close();
+  $("search").value = b.dataset.q;
+  syncClear();
+  applyFilter();
+});
+const syncClear = () => ($("searchClear").hidden = !$("search").value);
+$("search").addEventListener("input", () => { syncClear(); applyFilter(); });
+$("searchClear").onclick = () => { $("search").value = ""; syncClear(); applyFilter(); $("search").focus(); };
+$("searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("search").value.trim().replace(/^#/, "");
+  if (/^\d+$/.test(q) && +q >= 1 && +q <= TOTAL) {
+    $("collage").children[+q - 1].scrollIntoView({ behavior: "smooth", block: "center" });
+    openModal(+q);
+  }
+});
+if (matchMedia("(max-width: 700px)").matches) $("search").placeholder = "Search # or trait (e.g. 420, Skeleton)";
+const link = (a, label) => `${label} <a href="${CONFIG.explorer}/address/${a}" target="_blank" rel="noopener">${short(a)}</a>`;
+$("contracts").innerHTML = [link(CONFIG.ZOMBIES, "Zombies On Base"), link(CONFIG.PORTAL, "Zombie Portal"), link(HELL.PORTAL, "Hell Portal")].join(" · ");
+
+// Zoom: tile size on desktop, Zombies per row on phones.
+const ZOOM_PX = [16, 24, 32, 40, 52, 72, 96, 144];
+const ZOOM_COLS = [24, 18, 14, 10, 8, 6, 4, 3];
+let zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, Number(localStorage.getItem("zombieZoom") ?? 3) || 0));
+function setZoom(z) {
+  zoom = Math.min(ZOOM_PX.length - 1, Math.max(0, z));
+  const c = $("collage"), phone = matchMedia("(max-width: 700px)").matches;
+  c.style.setProperty("--t", (phone ? Math.max(1, Math.floor(c.clientWidth / ZOOM_COLS[zoom])) : ZOOM_PX[zoom]) + "px");
+  c.style.setProperty("--cols", ZOOM_COLS[zoom]);
+  $("zoomOut").disabled = zoom === 0;
+  $("zoomIn").disabled = zoom === ZOOM_PX.length - 1;
+  localStorage.setItem("zombieZoom", zoom);
+}
+$("zoomIn").onclick = () => setZoom(zoom + 1);
+$("zoomOut").onclick = () => setZoom(zoom - 1);
+setZoom(zoom);
+addEventListener("resize", () => setZoom(zoom));
+
+(async () => {
+  S.wall = await fetch("data/wall.json?v=1").then((r) => r.json());
+  buildWall();
+  const q0 = new URLSearchParams(location.search).get("q");
+  if (q0) { $("search").value = q0.slice(0, 60); syncClear(); applyFilter(); }
+  loadGlitches();
+  try { await refresh(); } catch (e) { console.error(e); $("count").textContent = "Couldn't reach Base."; }
+  // localhost only: ?as=0x... shows the wall as that wallet (read-only), to test "Yours" without connecting
+  const as = new URLSearchParams(location.search).get("as");
+  if (as && ["localhost", "127.0.0.1"].includes(location.hostname)) setAccount(as);
+  else wallet.restore().catch(() => {});
+  setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 60_000);
+})();

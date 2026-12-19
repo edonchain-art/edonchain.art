@@ -393,6 +393,8 @@ async function loadTokens() {
   body.querySelectorAll(".zcert").forEach((c) => c.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openCert(Number(c.closest(".ztile").dataset.id)); }
   }));
+  const z = Number(new URLSearchParams(location.search).get("z"));
+  if (z && !S.zDone && !readOnly() && S.tokens.some((t) => t.id === z && t.kind === "eligible")) { S.zDone = true; select(z); }
   const whoNow = who;
   onTokens({ ids: S.tokens.map((t) => t.id), who, whoName: short(who), readOnly: readOnly(), mine: !!S.account });
   displayName(who).then((nm) => {
