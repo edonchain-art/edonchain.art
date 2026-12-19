@@ -91,9 +91,37 @@ function paint() {
     const n = s.ids.filter((id) => S.on.has(id)).length;
     $(`s-${s.key}`).querySelector(".sc").textContent = `${fmt(n)} of ${fmt(s.ids.length)} fully onchain`;
   }
+  renderYours();
   const n = S.on.size;
   $("bar").style.width = `${(n / TOTAL) * 100}%`;
   $("count").textContent = `${fmt(n)} of ${fmt(TOTAL)} Zombies fully onchain`;
+}
+
+// ------------------------------------------------------------------ your Zombies, at the top once a wallet is connected
+// Waiting first (can go through the portal), then Zombies In Hell still in hell, then the ones already fully onchain.
+function renderYours() {
+  const box = $("yours");
+  box.hidden = !S.account;
+  if (!S.account) return;
+  if (!S.mineLoaded) { $("yoursNote").textContent = "Loading your Zombies…"; $("yoursCards").innerHTML = ""; return; }
+  const ids = [...S.mine].sort((a, b) => a - b);
+  const state = (id) => S.on.has(id) ? 2 : S.wall[id - 1][1] === KIND.HELL ? 1 : 0;
+  ids.sort((a, b) => state(a) - state(b) || a - b);
+  const wait = ids.filter((id) => state(id) === 0).length, hell = ids.filter((id) => state(id) === 1).length, done = ids.length - wait - hell;
+  $("yoursNote").textContent = !ids.length ? "No Zombies On Base in this wallet." :
+    [wait && `${fmt(wait)} waiting to go fully onchain`, hell && `${fmt(hell)} in hell`, done && `${fmt(done)} already fully onchain`].filter(Boolean).join(". ") + ".";
+  $("yoursLab").hidden = !wait;
+  $("yoursLab").textContent = wait > 1 ? `Send ${fmt(wait)} through the portal` : "Open the Portal Lab";
+  $("yoursCards").innerHTML = ids.map((id) => {
+    const [, kind, name] = S.wall[id - 1], k = id - 1, st = state(id);
+    const g = st === 2 && S.glitchArt.has(id);
+    const tag = kind === KIND.NATIVE ? "Born onchain" : st === 2 ? "Fully onchain" : st === 1 ? "In Hell" : "Not fully onchain";
+    const act = st === 0 ? `<a class="btn" href="lab.html?z=${id}#lab">Enter Portal</a>` :
+      st === 1 ? `<a class="btn" href="../hell-portal/#yours">Send home</a>` : `<a class="btn ghost" href="https://opensea.io/item/base/${CONFIG.ZOMBIES}/${kind === KIND.NATIVE ? id : kind === KIND.HELL ? HELL_OFFSET + id : CONFIG.ID_OFFSET + id}" target="_blank" rel="noopener">OpenSea ↗</a>`;
+    return `<div class="zc${st === 2 ? " on" : ""}${g ? " g" : ""}" data-id="${id}"${g ? ` style="--img:url('${S.glitchArt.get(id)}')"` : ""}>
+      <i class="art" style="--c:${k % COLS};--r:${Math.floor(k / COLS)}"></i>
+      <b class="zn">${esc(name)}</b><span class="zt${st === 2 ? " on" : st === 1 ? " hell" : ""}">${tag}</span>${act}</div>`;
+  }).join("");
 }
 
 // Which numbers are fully onchain: through the portal (#1,000,000 + N exists), home from hell (#2,000,000 + N), or born onchain.
@@ -240,7 +268,9 @@ async function setAccount(addr) {
   btn.textContent = S.account ? short(S.account) : "Connect Wallet";
   btn.classList.toggle("connected", !!S.account);
   S.mine = new Set();
+  S.mineLoaded = false;
   $("fMine").hidden = !S.account;
+  renderYours();
   if (!S.account) { if (S.filter === "mine") setFilter("all"); return; }
   const who = S.account;
   displayName(who).then((n) => { if (n && S.account === who) btn.textContent = n; });
@@ -256,6 +286,8 @@ async function setAccount(addr) {
   for (const t of zs) S.mine.add(t > HELL_OFFSET ? t - HELL_OFFSET : t > CONFIG.ID_OFFSET ? t - CONFIG.ID_OFFSET : t);
   for (const id of hs) S.mine.add(id);
   $("fMine").textContent = `Yours (${S.mine.size})`;
+  S.mineLoaded = true;
+  renderYours();
   if (S.filter === "mine") applyFilter();
   if ($("modal").open) openModal(S.modalId);
 }
@@ -266,6 +298,10 @@ function setFilter(f) {
   document.querySelectorAll(".filters .chip").forEach((c) => c.classList.toggle("on", c.dataset.f === f));
   applyFilter();
 }
+$("yoursCards").addEventListener("click", (e) => {
+  const c = e.target.closest(".zc");
+  if (c && !e.target.closest("a")) openModal(Number(c.dataset.id));
+});
 document.querySelectorAll(".filters .chip").forEach((b) => (b.onclick = () => setFilter(b.dataset.f)));
 $("connect").addEventListener("click", (e) => wallet.open(e.currentTarget));
 $("mClose").onclick = () => $("modal").close();
@@ -306,6 +342,10 @@ function setZoom(z) {
   c.style.setProperty("--card", (phone ? Math.floor((c.clientWidth - GAP * (cols - 1)) / cols) - 4 : ZOOM_PX[zoom]) + "px");
   c.style.setProperty("--cols", ZOOM_COLS[zoom]);
   c.classList.toggle("tiny", zoom === 0);
+  // your Zombies: 3 per row on phones (inside the box's border and padding), 130px cards on desktop
+  const y = $("yoursCards");
+  y.style.setProperty("--cols", 3);
+  y.style.setProperty("--card", (phone ? Math.floor((c.clientWidth - 40 - GAP * 2) / 3) - 4 : 130) + "px");
   $("zoomOut").disabled = zoom === 0;
   $("zoomIn").disabled = zoom === ZOOM_PX.length - 1;
   localStorage.setItem("zombieCardZoom", zoom);

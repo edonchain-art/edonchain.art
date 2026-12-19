@@ -206,3 +206,11 @@ dialog::backdrop { background: rgba(255, 255, 255, .82); }
 .m-row b.on { color: var(--blue); }
 .how h3 { font: 600 16px var(--head); margin: 22px 0 6px; }
 .foot { margin-top: 26px; font-size: 12px; }
+
+/* your Zombies, at the top when connected */
+.yours h2 { font-size: 24px; margin: 0 0 4px; }
+.ycards { margin-top: 16px; max-height: 760px; overflow-y: auto; padding: 0 8px 8px 0; }
+.ycards .zc { cursor: pointer; }
+.ycards .zc .btn { margin: 0 8px 8px; padding: 7px 4px; font-size: 11px; text-align: center; }
+.ycards .zc .btn.done { background: var(--blue); border-color: var(--blue); cursor: default; }
+.ycards .zc.on .btn.done { opacity: .9; }
