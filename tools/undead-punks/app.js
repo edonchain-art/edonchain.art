@@ -1,3 +1,4 @@
+import { xPostUrl } from "./share.js?v=2";
 import {
   createPublicClient,
   createWalletClient,
@@ -381,6 +382,12 @@ async function openModal(id) {
   $("mState").className = "m-state" + (claimed ? " on" : "");
   $("mPage").href = `punk/${id}/`;
   $("mOS").href = CONFIG.opensea(tokenId);
+  // built on click, so it uses the name, cause and agent known by then
+  $("mX").onclick = (e) => {
+    e.currentTarget.href = xPostUrl({ id, claimed, nick: S.names.get(id), awake: S.awake.has(id),
+      cause: $("mCauseRow").hidden ? "" : $("mCause").textContent });
+  };
+  $("mX").href = xPostUrl({ id, claimed, nick: S.names.get(id), awake: S.awake.has(id) });
   $("mOwner").textContent = "…";
   $("mCauseRow").hidden = true;
   $("mOut").textContent = "";

@@ -5,6 +5,7 @@ import { loadWakes, talkUrl, uriToFile, registryAbi } from "../agents.js?v=5";
 import { partsOf } from "../persona.js?v=2";
 import { readAccount } from "../account.js?v=2";
 import { nameOf } from "../nicknames.js?v=1";
+import { xPostUrl } from "../share.js?v=2";
 import { displayName } from "../../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits } from "../render.js?v=3";
 
@@ -77,14 +78,18 @@ $("owner").innerHTML = owner ? who(owner) : "—";
 $("os").href = CONFIG.opensea(tokenId);
 $("scan").href = `${CONFIG.explorer}/nft/${CONFIG.UNDEAD}/${tokenId}`;
 $("claimBtn").hidden = claimed;
-if (claimed) nameOf(pub, id).then((n) => { if (n) $("pname").textContent = `Undead Punk ${id} · ${n}`; }).catch((e) => console.warn("name:", e.message));
+const X = { id, claimed, nick: "", cause: "", awake: false }; // filled in as each part loads
+$("xpost").href = xPostUrl(X);
+$("xpost").onclick = (e) => { e.currentTarget.href = xPostUrl(X); };
+if (claimed) nameOf(pub, id).then((n) => { if (n) X.nick = n; if (n) $("pname").textContent = `Undead Punk ${id} · ${n}`; }).catch((e) => console.warn("name:", e.message));
 fillNames();
 if (claimed) pub.readContract({ address: CONFIG.RENDERER, abi: rabi, functionName: "causeOf", args: [BigInt(newId)] })
-  .then((c) => { $("cause").textContent = c; $("causeRow").hidden = false; }).catch(() => {});
+  .then((c) => { X.cause = c; $("cause").textContent = c; $("causeRow").hidden = false; }).catch(() => {});
 
 // ---------------- AI agent (who woke it and when; null = asleep, or the list couldn't be read)
 const wake = claimed ? await loadWakes().then((m) => m.get(id) || null).catch((e) => { console.warn("agent:", e.message); return null; }) : null;
 if (wake) {
+  X.awake = true;
   $("agent").textContent = `Awake, #${fmt(wake.agent)}`;
   $("agentRow").hidden = false;
   $("talk").href = talkUrl(id);

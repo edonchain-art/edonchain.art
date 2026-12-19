@@ -1,6 +1,6 @@
 """Makes a page per Undead Punk: tools/undead-punks/punk/<N>/index.html (1..1666).
 
-Each page is a small shell with its own title, description and share image (png/<N>.png); punk/punk.js fills in
+Each page is a small shell with its own title, description and wide share image (share/<N>.png, from make_share.py); punk/punk.js fills in
 the attributes, status, owner and onchain history live when it opens. Run from the repo root:
 
     python -I .github/undead-punks/build_pages.py
@@ -11,7 +11,7 @@ import os
 
 ROOT = os.path.join("tools", "undead-punks")
 SITE = "https://edonchain.art/tools/undead-punks"
-VERSION = "4"  # bump when punk.js or punk.css change, so browsers load the new files
+VERSION = "5"  # bump when punk.js or punk.css change, so browsers load the new files
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -25,12 +25,12 @@ PAGE = """<!doctype html>
 <meta property="og:title" content="Undead Punk #{id}">
 <meta property="og:description" content="{desc}">
 <meta property="og:url" content="{site}/punk/{id}/">
-<meta property="og:image" content="{site}/png/{id}.png">
-<meta property="og:image:width" content="480">
-<meta property="og:image:height" content="480">
+<meta property="og:image" content="{site}/share/{id}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@EdOnChain">
-<meta name="twitter:image" content="{site}/png/{id}.png">
+<meta name="twitter:image" content="{site}/share/{id}.png">
 <link rel="icon" type="image/x-icon" href="../../../../favicon.ico?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="../../../../favicon-32.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
@@ -78,6 +78,7 @@ PAGE = """<!doctype html>
       <div class="acts">
         <a class="btn" id="claimBtn" href="../../" hidden>Claim fully onchain</a>
         <a class="btn" id="talk" target="_blank" rel="noopener" hidden>Talk to it ↗</a>
+        <a class="btn ghost" id="xpost" target="_blank" rel="noopener">Post on X ↗</a>
         <a class="btn ghost" id="os" target="_blank" rel="noopener">OpenSea ↗</a>
         <a class="btn ghost" id="scan" target="_blank" rel="noopener">Basescan ↗</a>
       </div>
