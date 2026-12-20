@@ -9,7 +9,7 @@ import { createWallet } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { renderSVG, hexToBytes } from "./glitch.js?v=11";
 import { hellSVG } from "../hell-portal/render.js?v=1";
-import { initPortal, openPortal, portalAccountChanged } from "./portal-pop.js?v=2";
+import { initPortal, openPortal, portalAccountChanged } from "./portal-pop.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString("en-US");

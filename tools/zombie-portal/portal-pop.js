@@ -26,6 +26,9 @@ const portalAbi = parseAbi([
   "error BadGlitch()", "error WrongPayment()",
 ]);
 
+// The chain the wallet signs on: Base, or on this computer only a local test fork (config.js ?rpc=&chain=).
+const CHAIN = { ...base, id: CONFIG.chainId, name: CONFIG.chainName, rpcUrls: { default: { http: [CONFIG.rpc] } } };
+
 const DESC = ["Chunks copied out of place", "Rows sorted by brightness", "Pixels dragged sideways", "Bands slip sideways",
   "Red and blue drift apart", "Cyan and magenta echo", "Lines lost to the void", "Bands with flipped colors"];
 const PRESETS = {
@@ -71,6 +74,7 @@ function errText(e) {
   const msg = String(e?.shortMessage || e?.message || e);
   if (/ERC721InsufficientApproval|insufficient approval/i.test(msg)) return "Approve the portal for this Zombie first.";
   if (/ONLY_OWNER_OR_MANAGER/.test(msg)) return "The portal is paused right now. Nothing happened to your Zombie.";
+  if (/didn't open the switch/.test(msg)) return msg;
   return walletErrorText(e);
 }
 
@@ -97,7 +101,7 @@ async function refreshApproval() {
 /** EIP-5792: can the wallet approve and go through in one confirmation? (gives up after 2.5 s) */
 async function canBundle() {
   const who = getAccount();
-  if (!who || !wallet.provider) return false;
+  if (!who || CONFIG.sim || !wallet.provider || CONFIG.chainId !== 8453) return false;
   try {
     const hex = "0x" + CONFIG.chainId.toString(16);
     const caps = await Promise.race([
@@ -112,18 +116,41 @@ async function canBundle() {
 async function sendAndWait(args, label) {
   const who = getAccount();
   await pub.call({ account: who, to: args.to, data: args.data, value: args.value || 0n }); // a revert shows its reason here
-  note(`${label}: confirm in your wallet…`);
-  await wallet.ensureChain();
-  const wc = createWalletClient({ chain: base, transport: custom(wallet.provider) });
-  const hash = await wc.sendTransaction({ account: who, to: args.to, data: args.data, value: args.value || 0n });
+  let hash;
+  if (CONFIG.sim) {
+    // local test fork only (config.js ignores ?sim=1 anywhere else): send as the wallet without a wallet extension
+    note(`${label}: sending on the test copy (no wallet needed)…`);
+    await pub.request({ method: "anvil_impersonateAccount", params: [who] });
+    hash = await pub.request({ method: "eth_sendTransaction", params: [{ from: who, to: args.to, data: args.data, value: "0x" + (args.value || 0n).toString(16) }] });
+  } else {
+    await switchChain();
+    note(`${label}: confirm in your wallet…`);
+    const wc = createWalletClient({ chain: CHAIN, transport: custom(wallet.provider) });
+    hash = await wc.sendTransaction({ account: who, to: args.to, data: args.data, value: args.value || 0n });
+  }
   note(`${label}: waiting for Base… ${short(hash)}`);
   const rc = await pub.waitForTransactionReceipt({ hash });
   if (rc.status !== "success") throw new Error(`${label} failed onchain (${short(hash)}).`);
   return rc;
 }
 
+/** Put the wallet on the right network for this site first, and say so if that's where it gets stuck. */
+async function switchChain() {
+  const now = parseInt(await wallet.provider.request({ method: "eth_chainId" }), 16);
+  if (now === CONFIG.chainId) return;
+  note(`Switching your wallet to ${CONFIG.chainName}: approve it in your wallet…`);
+  console.info(`portal: wallet is on chain ${now}, switching to ${CONFIG.chainId}`);
+  try { await wallet.ensureChain(); }
+  catch (e) {
+    console.error("portal: network switch failed", e);
+    const code = e?.code ?? e?.cause?.code;
+    if (code === -32002) throw new Error(`Your wallet is on another network (chain ${now}) and didn't open the switch. In your wallet, set this site's network to ${CONFIG.chainName}, then try again.`);
+    throw e;
+  }
+}
+
 async function sendBundleAndWait(calls, label) {
-  await wallet.ensureChain();
+  await switchChain();
   note(`${label}: confirm in your wallet (one confirmation)…`);
   const res = await wallet.provider.request({ method: "wallet_sendCalls", params: [{
     version: "2.0.0", chainId: "0x" + CONFIG.chainId.toString(16), from: getAccount(), atomicRequired: true,
