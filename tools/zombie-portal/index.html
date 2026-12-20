@@ -17,7 +17,7 @@
 <link rel="icon" type="image/x-icon" href="../../favicon.ico?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png?v=3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tektur:wght@600;800&family=Kode+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="wall.css?v=7">
+<link rel="stylesheet" href="wall.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -88,6 +88,46 @@
   </section>
 </main>
 
+<dialog id="portal" class="pp" aria-label="The Zombie Portal">
+  <button class="close" id="ppClose" aria-label="Close">&times;</button>
+  <div class="pp-body">
+    <div class="pp-art">
+      <img id="ppImg" alt="">
+      <div class="m-state on" id="ppTag"></div>
+    </div>
+    <div class="pp-info">
+      <p class="muted small pp-kicker">The Zombie Portal · <span id="ppIds"></span></p>
+      <h3 id="ppTitle"></h3>
+      <p class="muted small" id="ppSub"></p>
+      <div id="ppChoose">
+        <div class="pp-pick" role="group" aria-label="How it goes through">
+          <button type="button" class="pp-opt" id="ppAsIs"><b>As it is</b><span>Same art, fully onchain. Free, just gas.</span></button>
+          <button type="button" class="pp-opt" id="ppGlitch"><b>With a glitch</b><span>Mix your own glitch. <span id="ppGlitchPrice">0.0006</span> ETH.</span></button>
+        </div>
+        <div id="ppMixer" hidden>
+          <div class="pp-presets" id="ppPresets"></div>
+          <div class="pp-sliders" id="ppSliders"></div>
+          <div class="pp-row">
+            <button type="button" class="chip" id="ppReroll">Reroll placement</button>
+            <button type="button" class="chip" id="ppPrev">Back</button>
+            <span class="muted small" id="ppSeed"></span>
+          </div>
+          <label class="pp-anim" id="ppAnimRow"><input type="checkbox" id="ppAnimate"> <span>Animate the glitch <span id="ppAnimPrice"></span>. Its <i>Animated</i> trait becomes Yes.</span></label>
+          <label class="pp-row" id="ppSpeedRow" hidden>Speed <input type="range" id="ppSpeed" min="1" max="8" step="1" value="4"> <span id="ppSpeedVal">4</span></label>
+        </div>
+        <ul class="m-traits pp-traits" id="ppTraits"></ul>
+        <label class="ack pp-ack"><input type="checkbox" id="ppAck"> <span id="ppAckText"></span></label>
+        <div class="m-actions">
+          <button class="btn ghost" id="ppApprove" hidden>1. Approve the portal</button>
+          <button class="btn" id="ppGo" disabled>Transition Fully Onchain</button>
+        </div>
+      </div>
+      <div id="ppDone" class="pp-done" hidden></div>
+      <p class="note" id="ppNote"></p>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="modal">
   <button class="close" id="mClose" aria-label="Close">&times;</button>
   <div class="m-body">
@@ -100,7 +140,7 @@
       <ul class="m-traits" id="mTraits"></ul>
       <p class="muted small" id="mNote"></p>
       <div class="m-actions">
-        <a class="btn" id="mPortal" hidden>Enter the Portal</a>
+        <button class="btn" id="mPortal" hidden>Transition Fully Onchain</button>
         <a class="btn" id="mHell" href="../hell-portal/" hidden>Send it home from Hell</a>
         <a class="btn ghost" id="mOS" target="_blank" rel="noopener">View on OpenSea ↗</a>
       </div>
@@ -108,6 +148,6 @@
   </div>
 </dialog>
 
-<script type="module" src="wall.js?v=9"></script>
+<script type="module" src="wall.js?v=12"></script>
 </body>
 </html>

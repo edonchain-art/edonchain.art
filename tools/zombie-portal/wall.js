@@ -9,6 +9,7 @@ import { createWallet } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { renderSVG, hexToBytes } from "./glitch.js?v=11";
 import { hellSVG } from "../hell-portal/render.js?v=1";
+import { initPortal, openPortal, portalAccountChanged } from "./portal-pop.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n).toLocaleString("en-US");
@@ -116,7 +117,7 @@ function renderYours() {
     const [, kind, name] = S.wall[id - 1], k = id - 1, st = state(id);
     const g = st === 2 && S.glitchArt.has(id);
     const tag = kind === KIND.NATIVE ? "Born onchain" : st === 2 ? "Fully onchain" : st === 1 ? "In Hell" : "Not fully onchain";
-    const act = st === 0 ? `<a class="btn" href="lab.html?z=${id}#lab">Enter Portal</a>` :
+    const act = st === 0 ? `<button type="button" class="btn" data-portal="${id}">Transition Fully Onchain</button>` :
       st === 1 ? `<a class="btn" href="../hell-portal/#yours">Send home</a>` : `<a class="btn ghost" href="https://opensea.io/item/base/${CONFIG.ZOMBIES}/${kind === KIND.NATIVE ? id : kind === KIND.HELL ? HELL_OFFSET + id : CONFIG.ID_OFFSET + id}" target="_blank" rel="noopener">OpenSea ↗</a>`;
     return `<div class="zc${st === 2 ? " on" : ""}${g ? " g" : ""}" data-id="${id}"${g ? ` style="--img:url('${S.glitchArt.get(id)}')"` : ""}>
       <i class="art" style="--c:${k % COLS};--r:${Math.floor(k / COLS)}"></i>
@@ -242,7 +243,7 @@ async function openModal(id) {
     const you = S.account && owner === S.account;
     $("mOwner").innerHTML = `<a href="${CONFIG.explorer}/address/${owner}" target="_blank" rel="noopener">${you ? "You" : short(owner)}</a>`;
     if (!you) displayName(owner).then((n) => { if (n && S.modalId === id) $("mOwner").querySelector("a").textContent = n; });
-    if (you && !t.on && kind === KIND.ZOMBIE) { $("mPortal").href = `lab.html?z=${id}#lab`; $("mPortal").hidden = false; }
+    if (you && !t.on && kind === KIND.ZOMBIE) $("mPortal").hidden = false;
     if (you && t.hell) $("mHell").hidden = false;
   } catch { if (S.modalId === id) $("mOwner").textContent = "—"; }
 }
@@ -264,6 +265,7 @@ async function holdings(who, contract) {
 
 async function setAccount(addr) {
   S.account = addr ? getAddress(addr) : null;
+  portalAccountChanged();
   const btn = $("connect");
   btn.textContent = S.account ? short(S.account) : "Connect Wallet";
   btn.classList.toggle("connected", !!S.account);
@@ -299,11 +301,19 @@ function setFilter(f) {
   applyFilter();
 }
 $("yoursCards").addEventListener("click", (e) => {
+  const go = e.target.closest("[data-portal]");
+  if (go) return openPortal(Number(go.dataset.portal));
   const c = e.target.closest(".zc");
   if (c && !e.target.closest("a")) openModal(Number(c.dataset.id));
 });
 document.querySelectorAll(".filters .chip").forEach((b) => (b.onclick = () => setFilter(b.dataset.f)));
 $("connect").addEventListener("click", (e) => wallet.open(e.currentTarget));
+$("mPortal").onclick = () => { const id = S.modalId; $("modal").close(); openPortal(id); };
+initPortal({
+  pub, wallet, getAccount: () => S.account,
+  // after a Zombie goes through: the wall and Your Zombies pick it up from Base
+  onDone: () => { refresh().catch(() => {}); if (S.account) setTimeout(() => setAccount(S.account), 4000); },
+});
 $("mClose").onclick = () => $("modal").close();
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").close(); });
 $("mTraits").addEventListener("click", (e) => {
