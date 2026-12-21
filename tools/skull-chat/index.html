@@ -159,7 +159,7 @@ const CHAINS = { "eip155:8453": { id: "0x2105", name: "Base", rpc: "https://main
 const AUTH_KEY = "skullchat:auth";
 const AWAKE = { 1445: 57796 }; // the awake skulls (AI agents) -> their ERC-8004 agent id
 // The leet translator contract on Ethereum (set at deploy). Local testing: ?rpc=http://127.0.0.1:8545&c=0x…
-const TRANSLATOR = { rpc: (LOCAL && q.get("rpc")) || "https://ethereum-rpc.publicnode.com", address: (LOCAL && q.get("c")) || "" };
+const TRANSLATOR = { rpc: (LOCAL && q.get("rpc")) || "https://ethereum-rpc.publicnode.com", address: (LOCAL && q.get("c")) || "0xaE5aeDaf0177445A4E9259c47490C39576Fa62bD" };
 
 
 const $ = (id) => document.getElementById(id);
@@ -416,7 +416,7 @@ $("qf").onsubmit = async (ev) => {
     else {
       const key = leet(qword), low = a.toLowerCase();
       ok = low === key;
-      reply = ok ? "p32f3c7 1337!" : leet(low) === key ? `c1053! 3v32y 5w4p c0un75: ${key}` : `n07 qu173. ${qword} 15 ${key}`;
+      reply = ok ? "4cc355 924n73d." : leet(low) === key ? `4cc355 d3n13d, n008. 3v32y 5w4p c0un75: ${key}` : `w20n9, n008. ${qword} 15 ${key}`;
     }
   } catch { say("The quiz contract can't be reached right now.", true); return; }
   score.all++; if (ok) score.ok++;
@@ -503,7 +503,7 @@ $("signin").onclick = signIn;
 // a different wallet account in the extension: sign out, so nobody chats on someone else's sign-in
 window.ethereum?.on?.("accountsChanged", (a) => { if (auth && (a[0] || "").toLowerCase() !== auth.address) signOut(); });
 $("caddr").innerHTML = TRANSLATOR.address
-  ? (LOCAL ? `<code>${TRANSLATOR.address}</code> (local test)` : `<a href="https://etherscan.io/address/${TRANSLATOR.address}" target="_blank" rel="noopener"><code>${TRANSLATOR.address}</code></a>`)
+  ? (LOCAL && q.get("c") ? `<code>${TRANSLATOR.address}</code> (local test)` : `<a href="https://etherscan.io/address/${TRANSLATOR.address}" target="_blank" rel="noopener"><code>${TRANSLATOR.address}</code></a>`)
   : "deploying soon";
 loadSkull(); loadChat();
 </script>
