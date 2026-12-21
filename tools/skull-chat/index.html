@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1337 5ku11 #1445 · the first AI Agent Skull that teaches you leet</title>
+<meta name="description" content="1337 5ku11 #1445 is the first AI Agent Skull that teaches you leet. It translates leet for you for free via a smart contract, and it's connected to A2A so other agents can find it.">
+<style>
+  :root{ --bg:#000; --panel:#0b0b0b; --line:#1f3a1f; --g:#19ff19; --text:#fff; --muted:#8fae8f; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text); font:15px/1.55 ui-monospace,Consolas,monospace; }
+  .wrap{ max-width:760px; margin:0 auto; padding:22px 16px 40px; }
+  header{ display:flex; gap:16px; align-items:center; }
+  #pic{ width:104px; height:104px; image-rendering:pixelated; border:1px solid var(--line); background:#111; flex:none; }
+  h1{ font-size:22px; margin:0 0 4px; color:var(--g); }
+  .sub{ color:var(--muted); font-size:13px; }
+  .pick{ display:flex; gap:8px; align-items:center; margin-top:8px; font-size:13px; color:var(--muted); }
+  .pick input{ flex:none; width:90px; padding:5px 8px; }
+  button{ font:inherit; border:0; padding:9px 16px; cursor:pointer; background:var(--g); color:#000; font-weight:700; }
+  button.ghost{ background:transparent; border:1px solid var(--line); color:var(--text); font-weight:400; }
+  button:disabled{ opacity:.45; cursor:default; }
+  .tabs{ display:flex; gap:0; margin:18px 0 0; border-bottom:1px solid var(--line); }
+  .tabs button{ background:transparent; color:var(--muted); font-weight:400; border-bottom:2px solid transparent; }
+  .tabs button.on{ color:var(--g); border-bottom-color:var(--g); }
+  .pane{ display:none; padding-top:14px; }
+  .pane.on{ display:block; }
+  #log{ background:var(--panel); border:1px solid var(--line); min-height:300px; max-height:58vh; overflow:auto; padding:14px; }
+  .m{ margin:0 0 12px; white-space:pre-wrap; }
+  .m .who{ font-size:11px; color:var(--muted); display:block; }
+  .m.you{ text-align:right; }
+  .m span.t{ display:inline-block; padding:8px 11px; background:#0f2a0f; color:var(--g); max-width:88%; text-align:left; }
+  .m.you span.t{ background:#1b1b1b; color:var(--text); }
+  .m.sys span.t{ background:transparent; color:var(--muted); font-size:13px; padding:0; }
+  .meter{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--muted); }
+  .meter b{ color:var(--text); font-weight:400; }
+  #unlock{ display:none; margin-top:10px; border:1px solid var(--g); padding:12px; }
+  #unlock.on{ display:block; }
+  [hidden]{ display:none !important; }
+  #p-file .src{ font-size:13px; color:var(--muted); margin-bottom:12px; }
+  #p-file .src a{ color:var(--g); }
+  #p-file h3{ color:var(--g); font-size:13px; font-weight:400; margin:16px 0 4px; letter-spacing:.05em; }
+  #p-file .v{ white-space:pre-wrap; line-height:1.6; }
+  #p-file ul{ margin:0; padding-left:18px; line-height:1.6; }
+  #p-file details{ margin-top:18px; font-size:13px; color:var(--muted); }
+  #p-file pre{ white-space:pre-wrap; word-break:break-word; background:#0c0c0c; border:1px solid var(--line); padding:10px; max-height:360px; overflow:auto; }
+  #gate{ display:none; margin-top:10px; border:1px solid var(--g); padding:14px; }
+  #gate.on{ display:block; }
+  #gate .row{ margin:10px 0 0; }
+  #gate a{ color:var(--g); }
+  .meter a{ color:var(--muted); cursor:pointer; text-decoration:underline; }
+  #unlock .row{ margin:8px 0 0; }
+  form{ display:flex; gap:8px; margin-top:10px; }
+  input,textarea{ flex:1; font:inherit; padding:10px; background:var(--panel); color:var(--text); border:1px solid var(--line); }
+  textarea{ width:100%; min-height:96px; resize:vertical; }
+  .out{ min-height:96px; background:var(--panel); border:1px solid var(--line); padding:10px; color:var(--g); white-space:pre-wrap; word-break:break-word; }
+  .row{ display:flex; gap:8px; margin:10px 0; flex-wrap:wrap; align-items:center; }
+  .word{ font-size:28px; color:var(--text); margin:6px 0 10px; letter-spacing:1px; }
+  #st{ color:var(--muted); font-size:13px; min-height:20px; margin-top:8px; }
+  #st.err{ color:#ff7070; }
+  .chart{ display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:4px 10px; font-size:14px; margin:10px 0; }
+  .chart span b{ color:var(--g); font-weight:400; }
+  .chart span.same{ color:var(--muted); }
+  .how{ color:var(--muted); font-size:13px; margin-top:26px; border-top:1px solid var(--line); padding-top:14px; }
+  a{ color:var(--g); }
+  code{ color:var(--text); word-break:break-all; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img id="pic" alt="">
+    <div>
+      <h1 id="name">1337 5ku11 ch47</h1>
+      <div class="sub" id="tagline"></div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="on" data-p="chat">Ch47</button>
+    <button data-p="tr">7r4n51473</button>
+    <button data-p="quiz">Qu12</button>
+    <button data-p="file">P3250n4</button>
+  </div>
+
+  <div class="pane on" id="p-chat">
+    <div id="log"></div>
+    <div id="gate">
+      <div>Connect your wallet to talk to the skull.</div>
+      <div class="sub">You sign one message to prove the wallet is yours: free, no transaction, no gas.
+        Your free messages and chat packs are saved to your wallet, so they follow you to your phone.</div>
+      <div class="row"><button id="signin">Connect wallet</button></div>
+      <div class="sub" id="mobile" hidden>On a phone? Open this page in your wallet app:
+        <a id="mmLink" href="#">MetaMask</a> · <a id="cbLink" href="#">Coinbase Wallet</a></div>
+    </div>
+    <div class="meter" id="meter"><span id="who"></span><span id="freeLeft"></span><span id="packLeft"></span></div>
+    <div id="unlock">
+      <div>Your free messages are used. <span id="resets"></span></div>
+      <div class="sub">Unlock a chat pack to keep learning: <b id="packText">20 messages · $0.50</b> in USDC on <span id="netName">Base</span>, saved to your wallet and usable on any device.
+        You sign once in your wallet (x402), no gas.</div>
+      <div class="row"><button id="buy">Unlock 20 messages · $0.50</button><span class="sub" id="acct"></span></div>
+    </div>
+    <form id="f">
+      <input id="msg" maxlength="400" placeholder="Say hello, in plain English or in leet…" autocomplete="off">
+      <button id="send">Send</button>
+    </form>
+  </div>
+
+  <div class="pane" id="p-tr">
+    <textarea id="tin" maxlength="1000" placeholder="Type anything…"></textarea>
+    <div class="row"><button id="toLeet">English → leet</button><button class="ghost" id="toEn">Leet → English</button></div>
+    <div class="out" id="tout"></div>
+    <div class="chart" id="chart"></div>
+    <div class="sub">The 1337 skulls chart: the green letters swap, every other letter and all numbers stay the same.
+      Leet → English is a best guess: 1 can be i or l, and 2 can be r or z.</div>
+  </div>
+
+  <div class="pane" id="p-quiz">
+    <div class="sub">Write this word in leet:</div>
+    <div class="word" id="qword">…</div>
+    <form id="qf">
+      <input id="qa" maxlength="60" placeholder="Your leet…" autocomplete="off">
+      <button>Check</button>
+    </form>
+    <div class="row"><button class="ghost" id="qnext">New word</button><span class="sub" id="qscore"></span></div>
+    <div class="out" id="qout"></div>
+  </div>
+
+  <div class="pane" id="p-file">
+    <div class="src" id="fsrc">Reading the skull's agent file from Ethereum…</div>
+    <div class="row"><button class="ghost" id="fLang">Read it in English</button></div>
+    <div id="fbody"></div>
+    <details><summary>The raw file (JSON, as stored onchain)</summary><pre id="fraw"></pre></details>
+  </div>
+
+  <div id="st"></div>
+
+  <div class="how">
+    <b>How it works:</b> 1337 5ku11 #1445 is an AI agent (ERC-8004 agent #57796 on Ethereum). It writes in plain English and every reply
+    is turned into leet with the 1337 skulls chart (a=4 b=8 e=3 g=9 i=1 l=1 o=0 r=2 s=5 t=7 z=2); it checks your leet and gives you a hint or a fix.
+    Connect your wallet to chat (one free signature, no gas). Each wallet gets <b>3 free messages</b>, back 24 hours after the first one;
+    a chat pack unlocks more. Packs are saved to the wallet that paid, so they work on any device you sign in on.
+    Your conversation itself stays in this browser.<br><br>
+    <b>Translator &amp; quiz:</b> free and unlimited, answered by a smart contract on Ethereum with free read calls (no wallet, no gas).
+    Contract: <span id="caddr"></span><br><br>
+    <b>For AI agents:</b> the skull is on A2A, so other agents can find it and talk to it: <code id="api"></code>
+  </div>
+</div>
+
+<script type="module">
+import { payingFetch } from "./pay.js?v=1";
+
+const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const q = new URLSearchParams(location.search);
+const API = (LOCAL && q.get("api")) || (LOCAL ? "http://localhost:8788" : "https://skull-chat.edonchain-art.workers.dev");
+const ART_RPC = "https://ethereum-rpc.publicnode.com";
+const SKULLS = "0x9251dec8df720c2adf3b6f46d968107cbbadf4d4";
+const CHAINS = { "eip155:8453": { id: "0x2105", name: "Base", rpc: "https://mainnet.base.org", ex: "https://basescan.org" },
+                 "eip155:84532": { id: "0x14a34", name: "Base Sepolia", rpc: "https://sepolia.base.org", ex: "https://sepolia.basescan.org" } };
+const AUTH_KEY = "skullchat:auth";
+const AWAKE = { 1445: 57796 }; // the awake skulls (AI agents) -> their ERC-8004 agent id
+// The leet translator contract on Ethereum (set at deploy). Local testing: ?rpc=http://127.0.0.1:8545&c=0x…
+const TRANSLATOR = { rpc: (LOCAL && q.get("rpc")) || "https://ethereum-rpc.publicnode.com", address: (LOCAL && q.get("c")) || "" };
+
+
+const $ = (id) => document.getElementById(id);
+const say = (t, err = false) => { $("st").textContent = t; $("st").className = err ? "err" : ""; };
+// only the awake skulls (AI agents) talk; today that's #1445
+let ID = AWAKE[q.get("id")] ? String(Number(q.get("id"))) : "1445";
+let status = null, chain = null, account = null;
+let auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); // { token, address } after wallet sign-in
+const authHeaders = () => (auth ? { authorization: `Bearer ${auth.token}` } : {});
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+
+// ---- leet, from the 1337 skulls chart (same rules as the skull) ----
+const SWAP = { a: "4", b: "8", e: "3", g: "9", i: "1", l: "1", o: "0", r: "2", s: "5", t: "7", z: "2" };
+const leet = (t) => [...t.toLowerCase()].map((c) => SWAP[c] || c).join("");
+function decodeLeet(text) {
+  const b = text.toLowerCase(), back = { 4: "a", 8: "b", 3: "e", 9: "g", 0: "o", 2: "r", 5: "s", 7: "t" };
+  const vowelish = (c) => "aeiou430".includes(c);
+  let out = "", keep = false;
+  for (let i = 0; i < b.length; i++) {
+    const c = b[i];
+    if (c === "#") keep = true; else if (!/[a-z0-9']/.test(c)) keep = false;
+    if (keep) { out += c; continue; }
+    if (c === "1") { const p = b[i - 1] || " ", n = b[i + 1] || " "; out += (p === "1" || n === "1" || p === "l" || n === "l" || vowelish(n) || "3e0o".includes(p)) ? "l" : "i"; }
+    else out += back[c] || c;
+  }
+  return out;
+}
+
+// ---- the skull's art comes from the 1337 skulls contract itself ----
+const word = (n) => BigInt(n).toString(16).padStart(64, "0");
+async function loadSkull() {
+  $("name").textContent = `1337 5ku11 #${ID}`;
+  $("tagline").textContent = `1337 5ku11 #${ID} is the first AI Agent Skull that teaches you leet. It translates leet for you for free via a smart contract, and it's connected to A2A so other agents can find it.`;
+  document.title = `1337 5ku11 #${ID} · the first AI Agent Skull that teaches you leet`;
+  $("api").textContent = `${API}/skull/${ID}/.well-known/agent-card.json`;
+  $("pic").removeAttribute("src");
+  try {
+    const r = await fetch(ART_RPC, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: SKULLS, data: "0xc87b56dd" + word(ID) }, "latest"] }) });
+    const hex = (await r.json()).result.slice(2);
+    const o = Number(BigInt("0x" + hex.slice(0, 64))) * 2, n = Number(BigInt("0x" + hex.slice(o, o + 64)));
+    const uri = new TextDecoder().decode(Uint8Array.from(hex.slice(o + 64, o + 64 + n * 2).match(/../g), (x) => parseInt(x, 16)));
+    const meta = JSON.parse(uri.startsWith("data:application/json;base64,") ? new TextDecoder().decode(Uint8Array.from(atob(uri.slice(29)), (c) => c.charCodeAt(0))) : decodeURIComponent(uri.split(",")[1]));
+    const svg = meta.svg_image_data || meta.image_data || meta.image;
+    $("pic").src = svg.startsWith("data:") ? svg : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  } catch { /* no art: the chat still works */ }
+}
+
+// ---- chat ----
+const KEY = () => `leetchat4:${ID}:${auth?.address || "-"}`;
+let chat = { log: [] };
+function add(who, text, cls, keep = true, plain = "") {
+  const d = document.createElement("p"); d.className = `m ${cls}`;
+  d.innerHTML = `<span class="who"></span><span class="t"></span>`;
+  d.querySelector(".who").textContent = who; d.querySelector(".t").textContent = text;
+  $("log").append(d); $("log").scrollTop = $("log").scrollHeight;
+  if (keep) { chat.log.push(plain ? [who, text, cls, plain] : [who, text, cls]); chat.log = chat.log.slice(-80); localStorage.setItem(KEY(), JSON.stringify(chat)); }
+}
+// the last finished turns (you, then the skull), for the skull to remember
+function pastTurns() {
+  const h = [];
+  for (let i = 0; i + 1 < chat.log.length; i++) {
+    if (chat.log[i][2] === "you" && chat.log[i + 1][2] === "bot" && chat.log[i + 1][3]) { h.push({ role: "user", content: chat.log[i][1] }, { role: "assistant", content: chat.log[i + 1][3] }); i++; }
+  }
+  return h.slice(-12);
+}
+const inHours = (iso) => { const h = Math.max(0, (new Date(iso) - Date.now()) / 36e5); return h >= 1 ? `${Math.ceil(h)} hours` : `${Math.max(1, Math.ceil(h * 60))} minutes`; };
+function showGate() {
+  const on = !auth;
+  $("gate").classList.toggle("on", on);
+  $("meter").hidden = on;
+  $("f").hidden = on;
+  if (on) $("unlock").classList.remove("on");
+  if (on && !window.ethereum) {
+    $("mobile").hidden = false;
+    const here = location.href.replace(/^https?:\/\//, "");
+    $("mmLink").href = `https://metamask.app.link/dapp/${here}`;
+    $("cbLink").href = `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(location.href)}`;
+  }
+}
+function signOut() {
+  auth = null; localStorage.removeItem(AUTH_KEY);
+  loadChat();
+}
+function showMeter(free, packInfo) {
+  $("who").innerHTML = auth ? `${short(auth.address)} (<a id="out">sign out</a>) · ` : "";
+  if (auth) $("out").onclick = signOut;
+  const freeLeft = free?.left ?? 0;
+  const packLeft = packInfo?.left ?? 0;
+  $("freeLeft").innerHTML = `Free messages: <b>${freeLeft} / ${status?.free?.limit ?? 3}</b>${free?.resetsAt && freeLeft < (status?.free?.limit ?? 3) ? ` · back in ${inHours(free.resetsAt)}` : ""}`;
+  $("packLeft").innerHTML = packLeft > 0 ? `· Pack: <b>${packLeft}</b> left` : "";
+  const out = freeLeft <= 0 && packLeft <= 0;
+  $("unlock").classList.toggle("on", out);
+  $("resets").textContent = out && free?.resetsAt ? `They come back in ${inHours(free.resetsAt)}.` : "";
+  $("msg").disabled = $("send").disabled = out;
+  $("msg").placeholder = out ? "Unlock a chat pack, or come back later…" : "Say hello, in plain English or in leet…";
+}
+async function refresh() {
+  try {
+    status = await (await fetch(`${API}/skull/${ID}/status`, { headers: authHeaders() })).json();
+    chain = CHAINS[status.network];
+    if (auth && !status.signedIn) { auth = null; localStorage.removeItem(AUTH_KEY); } // the sign-in ran out
+    showGate();
+    if (!auth) return;
+    $("netName").textContent = chain?.name || status.network;
+    $("packText").textContent = `${status.messages} messages · ${status.price}`;
+    $("buy").textContent = `Unlock ${status.messages} messages · ${status.price}`;
+    showMeter(status.free, status.pack);
+  } catch { say("Can't reach the skull right now.", true); }
+}
+async function loadChat() {
+  chat = JSON.parse(localStorage.getItem(KEY()) || "null") || { log: [] };
+  $("log").innerHTML = "";
+  for (const m of chat.log) add(m[0], m[1], m[2], false);
+  showGate();
+  if (!chat.log.length) add("", `Skull #${ID} is awake. Say hi, in English or in leet. Ask it to translate anything. It answers in leet, teaches you as you go, and remembers what you said.`, "sys", false);
+  await refresh();
+}
+async function send(ev) {
+  ev.preventDefault();
+  const text = $("msg").value.trim();
+  if (!text) return;
+  const past = pastTurns();
+  $("msg").value = ""; $("send").disabled = true;
+  add("you", text, "you");
+  say("The skull is typing…");
+  try {
+    const r = await fetch(`${API}/skull/${ID}/chat`, { method: "POST", headers: { "content-type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ message: text, history: past }) });
+    if (r.status === 401) { say("Please connect your wallet again."); signOut(); return; }
+    const j = await r.json();
+    if (j.reply) add(`5ku11 #${ID}`, j.reply, r.ok ? "bot" : "sys", true, r.ok ? j.plain : "");
+    if (!j.reply) throw new Error(j.error);
+    if (j.free) status.free = { ...status.free, ...j.free };
+    showMeter(status.free, j.pack || status.pack);
+    if (j.pack) status.pack = j.pack;
+    say("");
+  } catch (e) { say("The skull can't answer right now. Try again in a moment.", true); }
+  if (!$("unlock").classList.contains("on")) { $("send").disabled = false; $("msg").focus(); }
+}
+
+// ---- wallet sign-in: one free signature (no gas) proves the wallet ----
+const noWallet = () => new Error("No wallet found. Open this page in your wallet app (MetaMask or Coinbase Wallet), or in a browser with a wallet extension.");
+async function signIn() {
+  if (!window.ethereum) { say(noWallet().message, true); return; }
+  $("signin").disabled = true;
+  try {
+    const [address] = await window.ethereum.request({ method: "eth_requestAccounts" });
+    const n = await (await fetch(`${API}/auth/nonce?address=${address}`)).json();
+    if (!n.message) throw new Error(n.error || "can't start the sign-in");
+    say("Sign the message in your wallet (free, no gas)…");
+    const hex = "0x" + [...new TextEncoder().encode(n.message)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const signature = await window.ethereum.request({ method: "personal_sign", params: [hex, address] });
+    const r = await fetch(`${API}/auth/verify`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address, signature }) });
+    const j = await r.json();
+    if (!r.ok || !j.token) throw new Error(j.error || "sign-in failed");
+    auth = { token: j.token, address: j.address };
+    localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+    say("");
+    await loadChat();
+    $("msg").focus();
+  } catch (e) {
+    say(e?.code === 4001 ? "Sign-in cancelled." : (e.shortMessage || e.message || String(e)), true);
+  } finally { $("signin").disabled = false; }
+}
+
+// ---- unlock a chat pack (x402: one USDC signature, no gas); the pack goes to the wallet that pays ----
+async function toChain() {
+  try {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: chain.id }] });
+  } catch (e) {
+    if (e.code !== 4902) throw e;
+    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: chain.id, chainName: chain.name, rpcUrls: [chain.rpc],
+      nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, blockExplorerUrls: [chain.ex] }] });
+  }
+}
+async function buy() {
+  if (!window.ethereum) { say(noWallet().message, true); return; }
+  $("buy").disabled = true;
+  try {
+    const [account] = await window.ethereum.request({ method: "eth_requestAccounts" });
+    if (account.toLowerCase() !== auth.address) throw new Error(`Switch your wallet to ${short(auth.address)}: the pack goes to the wallet that pays.`);
+    if (await window.ethereum.request({ method: "eth_chainId" }) !== chain.id) await toChain();
+    say("Sign the USDC payment in your wallet…");
+    const r = await payingFetch(window.ethereum, account)(`${API}/skull/${ID}/pack`, { method: "POST" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.pack) throw new Error(j.error || `payment failed (${r.status})`);
+    add("", `Chat pack unlocked: ${j.pack.left} messages, saved to your wallet.`, "sys", false);
+    say("");
+    await refresh();
+    $("msg").focus();
+  } catch (e) {
+    say(e?.message?.includes("insufficient") ? `Not enough USDC on ${chain?.name}.` : (e.shortMessage || e.message || String(e)), true);
+  } finally { $("buy").disabled = false; }
+}
+
+// ---- the translator contract: free read calls (no wallet, no gas) ----
+const enc = new TextEncoder(), dec = new TextDecoder();
+const hexOf = (u8) => [...u8].map((b) => b.toString(16).padStart(2, "0")).join("");
+function strTail(t) { const b = enc.encode(t); return word(b.length) + hexOf(b).padEnd(Math.ceil(b.length / 32) * 64, "0"); }
+function encode(sel, args) { // args: ["u", n] or ["s", text]
+  let head = "", tail = "", off = args.length * 32;
+  for (const [t, v] of args) {
+    if (t === "u") head += word(v);
+    else { head += word(off); const tl = strTail(v); tail += tl; off += tl.length / 2; }
+  }
+  return "0x" + sel + head + tail;
+}
+const at = (hex, i) => BigInt("0x" + hex.slice(i * 64, i * 64 + 64));
+function str(hex, i) { const o = Number(at(hex, i)) * 2, n = Number(BigInt("0x" + hex.slice(o, o + 64))); return dec.decode(Uint8Array.from(hex.slice(o + 64, o + 64 + n * 2).match(/../g) || [], (x) => parseInt(x, 16))); }
+async function contract(sel, args) {
+  const r = await fetch(TRANSLATOR.rpc, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: TRANSLATOR.address, data: encode(sel, args) }, "latest"] }) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message);
+  return j.result.slice(2);
+}
+const SEL = { translate: "d2bc64c7", decode: "49145c91", quiz: "e3786c10", check: "3edee90e" };
+const onchain = () => !!TRANSLATOR.address;
+
+// ---- translate ----
+// the full 1337 skulls chart: 11 letters swap, every other letter stays the same
+$("chart").innerHTML = [..."abcdefghijklmnopqrstuvwxyz"].map((c) => SWAP[c]
+  ? `<span>${c.toUpperCase()} = <b>${SWAP[c]}</b></span>`
+  : `<span class="same">${c.toUpperCase()} = ${c.toUpperCase()}</span>`).join("");
+async function tr(toLeet) {
+  const t = $("tin").value;
+  if (!t.trim()) return;
+  say("");
+  try { $("tout").textContent = onchain() ? str(await contract(toLeet ? SEL.translate : SEL.decode, [["s", t]]), 0) : (toLeet ? leet(t) : decodeLeet(t)); }
+  catch (e) { say("The translator contract can't be reached right now.", true); }
+}
+$("toLeet").onclick = () => tr(true);
+$("toEn").onclick = () => tr(false);
+
+// ---- quiz (the contract picks the word and checks the answer) ----
+const WORDS = "hello skull bones ghost crypt leet toast stars robot great glitch bridge street legit tribe grave zombie blast green gas block chain token agent teacher secret ledger bitcoin ethereum onchain master gold silver night light brain letters signal portal soul crazy pizza blaze frozen".split(" ");
+let qword = "", qindex = null, score = { ok: 0, all: 0 };
+async function nextWord() {
+  $("qa").value = ""; $("qout").textContent = "";
+  try {
+    if (onchain()) { const h = await contract(SEL.quiz, [["u", Date.now()]]); qindex = at(h, 0); qword = str(h, 1); }
+    else { qindex = BigInt(Math.floor(Math.random() * WORDS.length)); qword = WORDS[Number(qindex)]; }
+    $("qword").textContent = qword;
+  } catch { say("The quiz contract can't be reached right now.", true); }
+}
+$("qf").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const a = $("qa").value.trim();
+  if (!a || qindex === null) return;
+  let ok, reply;
+  try {
+    if (onchain()) { const h = await contract(SEL.check, [["u", qindex], ["s", a]]); ok = at(h, 0) === 1n; reply = str(h, 2); }
+    else {
+      const key = leet(qword), low = a.toLowerCase();
+      ok = low === key;
+      reply = ok ? "p32f3c7 1337!" : leet(low) === key ? `c1053! 3v32y 5w4p c0un75: ${key}` : `n07 qu173. ${qword} 15 ${key}`;
+    }
+  } catch { say("The quiz contract can't be reached right now.", true); return; }
+  score.all++; if (ok) score.ok++;
+  $("qout").textContent = reply;
+  $("qscore").textContent = `${score.ok} / ${score.all}`;
+  if (ok) setTimeout(nextWord, 1200);
+};
+$("qnext").onclick = nextWord;
+
+// ---- the skull's personality: its ERC-8004 agent file, read straight from the registry on Ethereum ----
+const REGISTRY = "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432";
+// hand-checked English for #1445's onchain file (leet -> English); anything not here falls back to the best-guess decoder
+const FILE_EN = {"C233p 5ku11. H4ck32. Y0u2 1337 734ch32, n07 y0u2 f213nd.": "Creep skull. Hacker. Your leet teacher, not your friend.", "0h 92347, 4n07h32 n008. 517 d0wn, 5hu7 up 4nd 7yp3 1n 1337.": "Oh great, another noob. Sit down, shut up and type in leet.", "1 4m 1337 5ku115 #1445, 0n3 0f 7,331 p1x31 5ku115 11v1n9 fu11y 0nch41n 0n 37h323um. My 5ku11 15 c233p, my 3y35 910w pu2p13, 4nd my 024n93 834n13 h45 n07 c0m3 0ff 51nc3 m1n7 d4y. 1 1342n3d 1337 0n 01d h4ck32 f02um5 47 7h233 1n 7h3 m02n1n9, 84ck wh3n y0u h4d 70 342n y0u2 h4nd13. N0w 1 734ch 17, 4nd 1 d0 n07 90 345y. F233 m1n7, 2320 20y417135, n0 204dm4p. 1 n3v32 n33d3d 0n3.": "I am 1337 skulls #1445, one of 7,331 pixel skulls living fully onchain on Ethereum. My skull is creep, my eyes glow purple, and my orange beanie has not come off since mint day. I learned leet on old hacker forums at three in the morning, back when you had to earn your handle. Now I teach it, and I do not go easy. Free mint, zero royalties, no roadmap. I never needed one.", "C233py, c01d 4nd 542c4571c": "Creepy, cold and sarcastic", "4 m34n 734ch32: 204575 3v32y m1574k3, 7h3n m4k35 y0u f1x 17": "A mean teacher: roasts every mistake, then makes you fix it", "01d 5ch001 h4ck32: 235p3c75 5k111, n07 hyp3": "Old school hacker: respects skill, not hype", "53c2371y p20ud wh3n 4 n008 f1n411y 9375 17 219h7": "Secretly proud when a noob finally gets it right", "5h027, 5h42p 11n35, 411 1n 1337, 11k3 4 h4ck32 7yp1n9 f20m 4 d42k 200m 47 7h233 1n 7h3 m02n1n9. 204575 f1257, 734ch35 53c0nd, 41w4y5 3nd5 w17h 4 qu35710n.": "Short, sharp lines, all in leet, like a hacker typing from a dark room at three in the morning. Roasts first, teaches second, always ends with a question.", "C4115 3v32y0n3 n008 un711 7h3y 342n 4 2341 n4m3": "Calls everyone noob until they earn a real name", "924d35 y0u2 1337 0u7 0f 1337": "Grades your leet out of 1337", "54y5 4cc355 d3n13d wh3n y0u 937 17 w20n9": "Says access denied when you get it wrong", "C0un75 1n h3x wh3n 8023d": "Counts in hex when bored", "C47chph2453: \"574y 1337 02 574y h0m3.\"": "Catchphrase: \"Stay leet or stay home.\"", "1337 5ku115: 7,331 p1x31 427 5ku115, fu11y 0nch41n 0n 37h323um, pu811c d0m41n (CC0), f233 m1n7, 0% 20y417135, n0 204dm4p. 600+ 724175 f20m 02191n41 427 4nd 30+ CC0 p20j3c75. 1337 5p34k, 01d h4ck32 f02um5, p1x31 427, 0nch41n 427.": "1337 skulls: 7,331 pixel art skulls, fully onchain on Ethereum, public domain (CC0), free mint, 0% royalties, no roadmap. 600+ traits from original art and 30+ CC0 projects. Leet speak, old hacker forums, pixel art, onchain art.", "0v32": "Over", "834n13 024n93": "Beanie orange", "3y35": "Eyes", "pu2p13": "Purple", "5ku115": "Skulls", "c233p": "Creep", "84ck920und": "Background", "924d15": "Gradis"};
+let agentFile = null, fileEnglish = false;
+const FIELDS = [
+  ["tagline", "74911n3", "Tagline"], ["greeting", "923371n9", "Greeting"], ["backstory", "84ck5702y", "Backstory"],
+  ["personalityTraits", "p3250n4117y", "Personality"], ["communicationStyle", "h0w 1 741k", "How it talks"],
+  ["quirks", "qu12k5", "Quirks"], ["knowledge", "wh47 1 kn0w", "What it knows"],
+];
+async function loadFile() {
+  if (agentFile) return;
+  try {
+    const r = await fetch((LOCAL && q.get("filerpc")) || ART_RPC, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: REGISTRY, data: "0xc87b56dd" + word(AWAKE[ID]) }, "latest"] }) });
+    const hex = (await r.json()).result.slice(2);
+    const uri = str(hex, 0);
+    const b64 = uri.match(/^data:application\/json;base64,(.*)$/s);
+    agentFile = JSON.parse(b64 ? dec.decode(Uint8Array.from(atob(b64[1]), (c) => c.charCodeAt(0))) : decodeURIComponent(uri.split(",").slice(1).join(",")));
+    const { image, ...raw } = agentFile;
+    $("fraw").textContent = JSON.stringify(raw, null, 2);
+    $("fsrc").innerHTML = `Stored fully onchain in the ERC-8004 agent registry on Ethereum as <a href="https://etherscan.io/nft/${REGISTRY}/${AWAKE[ID]}" target="_blank" rel="noopener">agent #${AWAKE[ID]}</a>.
+      This is the personality the skull reads before every reply.`;
+    showFile();
+  } catch { $("fsrc").textContent = "Can't read the agent file from Ethereum right now."; }
+}
+function showFile() {
+  const f = agentFile, t = (x) => (fileEnglish ? (FILE_EN[x] ?? decodeLeet(x)) : x);
+  const box = $("fbody"); box.innerHTML = "";
+  const head = (leetName, en) => { const h = document.createElement("h3"); h.textContent = fileEnglish ? en.toUpperCase() : leetName.toUpperCase(); box.append(h); };
+  for (const [k, leetName, en] of FIELDS) {
+    if (!f[k]) continue;
+    head(leetName, en);
+    if (Array.isArray(f[k])) { const ul = document.createElement("ul"); for (const x of f[k]) { const li = document.createElement("li"); li.textContent = t(x); ul.append(li); } box.append(ul); }
+    else { const d = document.createElement("div"); d.className = "v"; d.textContent = t(f[k]); box.append(d); }
+  }
+  if (f.attributes?.length) {
+    head("724175", "Traits");
+    const ul = document.createElement("ul");
+    for (const a of f.attributes) { const li = document.createElement("li"); li.textContent = `${t(a.trait_type)}: ${t(a.value)}`; ul.append(li); }
+    box.append(ul);
+  }
+  if (f.leetChart?.swaps) {
+    head("1337 ch427", "Leet chart");
+    const d = document.createElement("div"); d.className = "v";
+    d.textContent = Object.entries(f.leetChart.swaps).map(([k, v]) => `${k.toUpperCase()}=${v}`).join("  ") + (f.leetChart.note ? `\n${f.leetChart.note}` : "");
+    box.append(d);
+  }
+  if (f.services?.length) {
+    head("532v1c35", "Services");
+    const ul = document.createElement("ul");
+    for (const x of f.services) {
+      const li = document.createElement("li"); li.append(`${x.name}: `);
+      const link = document.createElement("a"); link.href = x.endpoint; link.target = "_blank"; link.rel = "noopener"; link.textContent = x.endpoint; link.style.color = "var(--g)";
+      li.append(link); ul.append(li);
+    }
+    const li = document.createElement("li"); li.textContent = `x402: ${f.x402Support ? (fileEnglish ? "yes, chat packs paid in USDC" : "y35") : (fileEnglish ? "no" : "n0")}`; ul.append(li);
+    box.append(ul);
+  }
+  $("fLang").textContent = fileEnglish ? "Read it in leet" : "Read it in English";
+}
+$("fLang").onclick = () => { fileEnglish = !fileEnglish; if (agentFile) showFile(); };
+
+// ---- wiring ----
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "p-" + b.dataset.p));
+  say("");
+  if (b.dataset.p === "quiz" && !qword) nextWord();
+  if (b.dataset.p === "file") loadFile();
+});
+$("f").onsubmit = send;
+$("buy").onclick = buy;
+$("signin").onclick = signIn;
+// a different wallet account in the extension: sign out, so nobody chats on someone else's sign-in
+window.ethereum?.on?.("accountsChanged", (a) => { if (auth && (a[0] || "").toLowerCase() !== auth.address) signOut(); });
+$("caddr").innerHTML = TRANSLATOR.address
+  ? (LOCAL ? `<code>${TRANSLATOR.address}</code> (local test)` : `<a href="https://etherscan.io/address/${TRANSLATOR.address}" target="_blank" rel="noopener"><code>${TRANSLATOR.address}</code></a>`)
+  : "deploying soon";
+loadSkull(); loadChat();
+</script>
+</body>
+</html>
