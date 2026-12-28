@@ -1,6 +1,6 @@
 /* Hell Portal: fire colors on top of ../../assets/ed.css and ../zombie-portal/style.css */
 html[data-theme="dark"]{
-  --accent:#FF6A2B;
+  --accent:#FF6A2B; --btn:#FF6A2B; --btn-hover:#FF8A50; --accent-on-dim:#FF6A2B;
   --accent-dim:#5A2414;
   --accent-hover:#FF8A50;
   --glow:rgba(255,106,43,0.18);
@@ -8,7 +8,7 @@ html[data-theme="dark"]{
   --px-shadow-btn:#7A2E14;
 }
 html[data-theme="light"]{
-  --accent:#D9480F;
+  --accent:#D9480F; --btn:#D9480F; --btn-hover:#B03A0C; --accent-on-dim:#D9480F;
   --accent-dim:#FBE3D8;
   --accent-hover:#B03A0C;
   --glow:rgba(217,72,15,0.14);

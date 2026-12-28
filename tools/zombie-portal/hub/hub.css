@@ -8,7 +8,7 @@
 /* Certificate button on each card (a span inside the card button) */
 .zcert{ display:block; margin-top:10px; padding:7px 6px; text-align:center; font:700 11px var(--font-ui); letter-spacing:.5px; color:var(--text);
   background:var(--accent-dim); border:1px solid var(--accent); cursor:pointer; }
-.zcert:hover, .zcert:focus-visible{ background:var(--accent); color:#0e0c14; outline:none; }
+.zcert:hover, .zcert:focus-visible{ background:var(--btn); color:#fff; outline:none; }
 #yoursBody.size-small .zcert{ margin-top:6px; padding:4px; font-size:10px; }
 /* cards that can't be picked for the lab (already onchain, or someone else's wallet) */
 .ztile.locked{ cursor:default; }
@@ -64,7 +64,7 @@ body.maker-open main.content, body.maker-open .sitenav{ display:none; }
 .pk.on{ border-color:var(--accent); }
 .pk:not(.on) img{ opacity:.55; }
 .pk-n{ position:absolute; top:2px; right:2px; min-width:18px; height:18px; padding:0 4px; display:flex; align-items:center; justify-content:center;
-  background:var(--accent); color:#0e0c14; font:700 10px var(--font-ui); }
+  background:var(--btn); color:#fff; font:700 10px var(--font-ui); }
 .pk-gif, .pk-key{ font:700 8px var(--font-ui); letter-spacing:.5px; padding:2px 3px; background:#ff2ea0; color:#fff; }
 .pk-gif{ position:absolute; left:2px; bottom:2px; }
 .seg{ display:inline-flex; border:1px solid var(--border); }

@@ -11,10 +11,10 @@ html{ scroll-behavior:smooth; }
 
 .btn{
   font-family:var(--font-ui); font-size:13px; font-weight:700; padding:11px 20px; cursor:pointer; border:none;
-  background:var(--accent); color:#FFFFFF; box-shadow:3px 3px 0 var(--px-shadow-btn);
+  background:var(--btn); color:#FFFFFF; box-shadow:3px 3px 0 var(--px-shadow-btn);
   transition:transform .05s steps(1), box-shadow .05s steps(1), background .1s;
 }
-.btn:hover:not(:disabled){ background:var(--accent-hover); }
+.btn:hover:not(:disabled){ background:var(--btn-hover); }
 .btn:active:not(:disabled){ transform:translate(3px,3px); box-shadow:0 0 0 var(--px-shadow-btn); }
 .btn:disabled{ background:var(--panel2); color:var(--muted); border:1px solid var(--border); box-shadow:none; cursor:not-allowed; opacity:.7; }
 .btn.big{ padding:13px 24px; box-shadow:4px 4px 0 var(--px-shadow-btn); }

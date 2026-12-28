@@ -11,6 +11,9 @@
     const label = document.getElementById("themeLabel");
     if (icon) icon.innerHTML = mode === "dark" ? SUN : MOON;
     if (label) label.textContent = mode === "dark" ? "Light Mode" : "Dark Mode";
+    // The text label is hidden on phones, so the button carries its own name.
+    const btn = document.getElementById("themeToggle");
+    if (btn) btn.setAttribute("aria-label", mode === "dark" ? "Switch to light mode" : "Switch to dark mode");
   }
 
   let saved = null;

@@ -161,17 +161,17 @@ def head(title, desc, prefix, url, image=None, article=False):
 <link rel="icon" type="image/png" sizes="32x32" href="{prefix}favicon-32.png?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="{prefix}favicon-192.png?v=3">
 <link rel="apple-touch-icon" sizes="180x180" href="{prefix}apple-touch-icon.png?v=3">
-<link rel="stylesheet" href="{prefix}assets/ed.css?v=6">
+<link rel="stylesheet" href="{prefix}assets/ed.css?v=8">
 <link rel="stylesheet" href="{prefix}blog/blog.css?v={CSS_V}">
 </head>
 <body>
 
-<nav class="sitenav">
+<nav class="sitenav" aria-label="Main menu">
   <a class="logo pixel" href="{prefix}">ED<br><span>ONCHAIN</span></a>
   <div class="navlist">
     <a href="{prefix}"><span class="navnum">01</span>Archive</a>
     <a href="{prefix}tools/"><span class="navnum">02</span>Tools</a>
-    <a href="{prefix}blog/" class="active"><span class="navnum">03</span>Blog</a>
+    <a href="{prefix}blog/" class="active" aria-current="page"><span class="navnum">03</span>Blog</a>
   </div>
   <div class="sitenav-footer">
     <div class="social-row">
