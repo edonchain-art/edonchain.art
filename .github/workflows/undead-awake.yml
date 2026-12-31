@@ -1,0 +1,35 @@
+# Undead Punks: refresh the list of awake punks (tools/undead-punks/awake.json) once a day, so the page only has to read
+# the newest blocks. If this stops, the page still works but takes longer to load the list.
+name: Undead Punks awake list
+
+on:
+  schedule:
+    - cron: "38 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: undead-awake
+  cancel-in-progress: false
+
+jobs:
+  awake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/undead-punks/awake.mjs
+      - name: Commit it
+        run: |
+          git add tools/undead-punks/awake.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Undead Punks: refresh the awake list"
+          git pull --rebase --quiet
+          git push

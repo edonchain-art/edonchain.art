@@ -1,7 +1,7 @@
 // Undead Punks as AI agents (ERC-8217): the punk's holder registers an ERC-8004 agent through the shared adapter on
 // Base, tied for good to the punk's token. Whoever holds the punk controls the agent. Its file is stored onchain.
 import { encodeFunctionData, decodeEventLog, parseAbi } from "../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "./config.js?v=4";
+import { CONFIG } from "./config.js?v=5";
 
 export const adapterAbi = parseAbi([
   "function register(uint8 standard, address boundAddress, uint256 tokenId, string agentURI) returns (uint256 agentId)",
@@ -25,59 +25,58 @@ export function readBound(l) {
   return id >= 1 && id <= CONFIG.TOTAL ? [id, ev.args.agentId.toString()] : null;
 }
 
-async function rpc(method, params) {
-  const r = await fetch(CONFIG.logsRpc, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  const j = await r.json();
-  if (j.error) throw new Error(j.error.message);
-  return j.result;
-}
-
-// The awake list up to SEED.block, shipped with the page. Newer wakes are read from a Base node, at most 50,000 blocks
-// per request (about a day), and each browser remembers how far it got. Refresh the seed now and then.
-// [punk number, agent id, block, transaction, woken by]
-const SEED = { block: 70959306, awake: [
-  [1494, "1237433", 70895714, "0xfa36bc01932b7b1c58ba56e72419a61bf13386f6695ef2e5fb68ea2fef0fb486", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
-  [446, "1237436", 70898907, "0xb3173a647d08934d93bc8fed22566210d7af24a5dfa9c0d0acb209e78599431e", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
-  [476, "1237437", 70898987, "0x82921f43ad123df62000753d3879d33c1c854a55f28b0a9700b7bcd7b2fbea4a", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
-  [472, "1237438", 70899042, "0xead04bbdf61d0c9a6fccbebba2934b652c665296490cac9e70ebcf4344dbb6d7", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
-  [818, "1237439", 70899080, "0x162f2f588661b42402f7810a35e52ed34166e8f743196eff0e4838f1e646d1f4", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
-  [243, "1237459", 70957877, "0x13ea9014759a93b6f46d9e5778b949e40a58cfbb7aa792f78c5b3d2111cbe5e5", "0x9c977b3a786b05823620756c4b9f3435e1f05acf"],
-] };
-const SPAN = 49_000;
-const CACHE = "undeadAwake2";
-
-function start() {
+// Free Base nodes that allow log searches, used in turn: if one is busy or down, the next one answers.
+let turn = 0;
+async function rpc(method, params, tries = 6) {
+  const node = CONFIG.logsRpcs[turn++ % CONFIG.logsRpcs.length];
   try {
-    const c = JSON.parse(localStorage.getItem(CACHE));
-    if (!CONFIG.sim && c.block > SEED.block && Array.isArray(c.awake)) return c;
-  } catch {}
-  return SEED;
-}
-
-async function wakesIn(from, to, tries = 3) {
-  try {
-    return await rpc("eth_getLogs", [{ address: CONFIG.ADAPTER, fromBlock: "0x" + from.toString(16), toBlock: to ? "0x" + to.toString(16) : "latest", topics: [TOPIC, null, ERC721, BOUND] }]);
+    const r = await fetch(node, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const j = await r.json();
+    if (j.error) throw new Error(j.error.message || "node error");
+    if (j.result == null) throw new Error("empty answer");
+    return j.result;
   } catch (e) {
     if (tries <= 1) throw e;
-    await new Promise((r) => setTimeout(r, 800));
-    return wakesIn(from, to, tries - 1);
+    await new Promise((ok) => setTimeout(ok, 400 * (7 - tries)));
+    return rpc(method, params, tries - 1);
   }
 }
+
+// awake.json is the awake list up to its block, refreshed by .github/undead-punks/awake.mjs. Newer wakes are read from
+// a Base node, at most 10,000 blocks per request (Base makes 5 blocks a second), and each browser remembers how far it got.
+// awake.json: { block, awake: [[punk number, agent id, block, transaction, woken by], ...] }
+const SPAN = 10_000;
+const CACHE = "undeadAwake3";
+
+async function start() {
+  const r = await fetch(new URL("awake.json", import.meta.url), { cache: "no-cache" });
+  if (!r.ok) throw new Error("awake.json: " + r.status);
+  const seed = await r.json();
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE));
+    if (!CONFIG.sim && c.block > seed.block && Array.isArray(c.awake)) return c;
+  } catch {}
+  return seed;
+}
+
+const wakesIn = (from, to) =>
+  rpc("eth_getLogs", [{ address: CONFIG.ADAPTER, fromBlock: "0x" + from.toString(16), toBlock: to ? "0x" + to.toString(16) : "latest", topics: [TOPIC, null, ERC721, BOUND] }]);
 
 /** Every awake punk: Map(number -> { agent, block, tx, by }). Throws if any part can't be read, so nobody wakes a punk twice by
     accident. If a punk was ever woken twice, its first agent counts. */
 export async function loadWakes() {
-  const known = start();
+  const known = await start();
   const latest = Number(await rpc("eth_blockNumber", []));
   const ranges = [];
-  for (let from = known.block + 1; from <= latest; from += SPAN) ranges.push([from, from + SPAN > latest ? 0 : from + SPAN - 1]); // 0 = up to the newest
+  for (let from = known.block + 1; from <= latest; from += SPAN - 500) ranges.push([from, from + SPAN - 500 > latest ? 0 : from + SPAN - 501]); // 0 = up to the newest (500 spare: blocks made meanwhile)
   const logs = [];
   for (let i = 0; i < ranges.length; i += 4) logs.push(...(await Promise.all(ranges.slice(i, i + 4).map((r) => wakesIn(...r)))).flat());
-  const settled = latest - 300; // leave the last 10 minutes to the next read: nodes can be a little behind
+  const settled = latest - 3000; // leave the last 10 minutes to the next read: nodes can be a little behind
   const map = new Map(known.awake.map((w) => [w[0], w])), keep = new Map(map);
   for (const l of logs) {
     const b = readBound(l);

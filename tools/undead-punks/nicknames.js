@@ -1,7 +1,7 @@
 // Official punk names (UndeadNames contract): one per punk, unique, paid by the holder, and they stay with the punk.
 // CONFIG.NAMES is empty until the contract is live; then everything here is simply off.
 import { encodeFunctionData, parseAbi } from "../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "./config.js?v=4";
+import { CONFIG } from "./config.js?v=5";
 
 const abi = parseAbi([
   "function names(uint256 from, uint256 count) view returns (string[])",

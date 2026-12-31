@@ -11,14 +11,14 @@ import {
   getAddress,
   isAddress, formatEther,
 } from "../../assets/vendor/viem-2.21.54.js";
-import { CONFIG } from "./config.js?v=4";
+import { CONFIG } from "./config.js?v=5";
 import { createWallet, walletErrorText } from "../../assets/wallet.js?v=2";
 import { displayName } from "../../assets/names.js?v=2";
 import { punkSVG, svgUrl, decodeTraits, pixelGrid } from "./render.js?v=3";
-import { loadAwake, readBound, newFile, withName, withNumber, withWallet, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=5";
+import { loadAwake, readBound, newFile, withName, withNumber, withWallet, uriToFile, wakeData, editData, talkUrl, registryAbi, MAX_TEXT } from "./agents.js?v=6";
 import { suggest, partsOf, describe, withPersona, lines } from "./persona.js?v=2";
-import { namesOn, loadNames, nameOf, priceNow, takenBy, usd, badName, setNameTx, removeNameTx } from "./nicknames.js?v=1";
-import { accountOf, readAccount, createTx, withdrawTx } from "./account.js?v=2";
+import { namesOn, loadNames, nameOf, priceNow, takenBy, usd, badName, setNameTx, removeNameTx } from "./nicknames.js?v=2";
+import { accountOf, readAccount, createTx, withdrawTx } from "./account.js?v=3";
 
 // ------------------------------------------------------------------ chain
 const undeadAbi = parseAbi([
